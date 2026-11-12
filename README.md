@@ -82,7 +82,7 @@ soul [OPTIONS] FILE
 
   --instant / --animate     Force static or animated output
   -t, --theme [dark|light|mono]
-  -s, --speed FLOAT         Playback multiplier (2.0 = twice as fast)
+  -s, --speed FLOAT         Playback multiplier (slower = more frames)
   --fps INTEGER             Animation frame rate (default 30)
   -w, --width INTEGER       Override the detected terminal width
   --version
@@ -115,7 +115,7 @@ soul letter.md --theme light     # light terminal background
 
 ## Status
 
-Soul is at **0.1.0**: a reading renderer, not a general animation SDK. The effect
+Soul is at **0.1.1**: a reading renderer, not a general animation SDK. The effect
 layer is deliberately small so it can be extracted into a public API later, once
 real documents have shown what it needs.
 
@@ -123,6 +123,8 @@ Known limitations:
 
 - `fade` looks best on a truecolor terminal whose background matches the selected
   theme (`dark` by default). Without truecolor it falls back to coarse steps.
+- `--theme mono` renders `fade` blocks as ordinary text: with no colour there is
+  no gradient, and a two-frame `dim` swap reads as a blink.
 - Effects animate one visual line at a time. A very long paragraph is revealed line
   by line rather than as one block.
 - Resizing the terminal mid-animation applies from the next block.

@@ -98,3 +98,16 @@ def test_rewrite_with_control_erases_the_line():
 
     assert "\r\x1b[2K" in stream.value
     assert "hello" in stream.value
+
+
+def test_rewrite_without_erase_only_returns_the_cursor():
+    stream = FakeStream(tty=True)
+    console = _console(stream, tty=True)
+    capabilities = Capabilities(50, True, True, True, False)
+    output = TerminalOutput(console, stream, capabilities, emit_control=True)
+
+    output.rewrite_line(console.render_str("hello"), erase=False)
+
+    assert stream.value.startswith("\r")
+    assert "\x1b[2K" not in stream.value
+    assert "hello" in stream.value

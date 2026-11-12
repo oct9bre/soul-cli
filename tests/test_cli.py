@@ -16,9 +16,11 @@ def invoke(*args: str, input: str | None = None):
 
 
 def test_version_is_printed():
+    from soul import __version__
+
     result = invoke("--version")
     assert result.exit_code == 0
-    assert result.stdout.strip() == "soul 0.1.0"
+    assert result.stdout.strip() == f"soul {__version__}"
 
 
 def test_instant_output_matches_golden():

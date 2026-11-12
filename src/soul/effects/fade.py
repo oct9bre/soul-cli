@@ -15,9 +15,26 @@ from soul.document import Directive
 from soul.effects.base import RenderContext
 from soul.parse.directives import number_option
 
+# Bound the work a single fade can schedule, even for absurd durations.
+_MAX_FRAMES = 900
+
 
 def ease_out_cubic(progress: float) -> float:
     return 1.0 - (1.0 - progress) ** 3
+
+
+def frame_plan(duration: float, speed: float, fps: int) -> tuple[int, float]:
+    """Return (number of frames, per-frame delay before speed scaling).
+
+    Playback speed changes how long the fade *lasts*, never how smoothly it is
+    drawn: slowing playback adds frames instead of spacing the same frames
+    further apart. The returned delay is divided by `speed` by the render
+    context, so the total wall time stays `duration / speed`.
+    """
+    speed = max(speed, 0.01)
+    wall = duration / speed
+    frames = max(3, min(_MAX_FRAMES, round(wall * fps)))
+    return frames, duration / frames
 
 
 def blend(start: Color, end: Color, progress: float) -> Color:
@@ -94,7 +111,9 @@ class FadeEffect:
         if ctx.capabilities.color and ctx.theme.color:
             self._colour_fade(lines, ctx, directive, duration)
         else:
-            self._dim_fade(lines, ctx, duration)
+            # Without colour there is no gradient to draw, and a two-frame
+            # `dim -> normal` swap is a blink, not a fade. Stay still instead.
+            ctx.print_static(lines)
 
     def _colour_fade(
         self,
@@ -105,30 +124,18 @@ class FadeEffect:
     ) -> None:
         raw_from = directive.options.get("from", ctx.theme.fade_from)
         start = Color.parse(raw_from)
-        steps = max(3, min(60, int(duration * ctx.fps)))
+        frames, step_delay = frame_plan(duration, ctx.speed, ctx.fps)
 
         for line in lines:
             if not line.plain:
                 ctx.output.write_line(line)
                 continue
-            for step in range(steps):
-                progress = ease_out_cubic(step / steps)
-                ctx.output.rewrite_line(_blend_line(line, ctx, start, progress))
-                ctx.pause(duration / steps)
-            ctx.output.rewrite_line(line)
-            ctx.output.newline()
-
-    def _dim_fade(
-        self,
-        lines: list[Text],
-        ctx: RenderContext,
-        duration: float,
-    ) -> None:
-        for line in lines:
-            if not line.plain:
-                ctx.output.write_line(line)
-                continue
-            ctx.output.rewrite_line(Text(line.plain, style="dim"))
-            ctx.pause(duration / 2)
-            ctx.output.rewrite_line(line)
+            for step in range(frames):
+                progress = ease_out_cubic(step / frames)
+                ctx.output.rewrite_line(
+                    _blend_line(line, ctx, start, progress),
+                    erase=False,
+                )
+                ctx.pause(step_delay)
+            ctx.output.rewrite_line(line, erase=False)
             ctx.output.newline()

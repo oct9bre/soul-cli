@@ -30,7 +30,7 @@ class Output(Protocol):
     capabilities: Capabilities
 
     def write_line(self, text: Text) -> None: ...
-    def rewrite_line(self, text: Text) -> None: ...
+    def rewrite_line(self, text: Text, *, erase: bool = True) -> None: ...
     def newline(self) -> None: ...
     def reset(self) -> None: ...
 
@@ -95,12 +95,19 @@ class TerminalOutput:
     def write_line(self, text: Text) -> None:
         self.console.print(text, end="\n", soft_wrap=True, highlight=False)
 
-    def rewrite_line(self, text: Text) -> None:
+    def rewrite_line(self, text: Text, *, erase: bool = True) -> None:
+        """Redraw the current line in a single write.
+
+        Erasing and flushing before drawing makes the terminal paint a blank
+        line first, which reads as a flash at low frame rates. The erase and the
+        new content are flushed together. Effects that keep the text length
+        constant (a colour fade) can skip the erase entirely.
+        """
         if not self.emit_control:
             self.write_line(text)
             return
-        self.stream.write("\r\x1b[2K")
-        self.stream.flush()
+        prefix = "\r\x1b[2K" if erase else "\r"
+        self.stream.write(prefix)
         self.console.print(text, end="", soft_wrap=True, highlight=False)
         self.stream.flush()
 

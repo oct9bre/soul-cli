@@ -68,7 +68,7 @@ class RecordingOutput:
             self._pending = None
         self.lines.append(text.plain)
 
-    def rewrite_line(self, text) -> None:  # type: ignore[no-untyped-def]
+    def rewrite_line(self, text, *, erase: bool = True) -> None:  # type: ignore[no-untyped-def]
         self.frames.append(text.plain)
         self._pending = text.plain
 

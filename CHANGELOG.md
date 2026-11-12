@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1
+
+- `--speed` now changes how long an effect lasts without lowering its frame rate;
+  slowing playback adds frames instead of making the fade step.
+- Fade frames no longer erase the line before drawing it, removing a blank-frame
+  flash on every update.
+- `mono` renders `fade` as static text instead of a two-frame `dim` blink.
+
 ## 0.1.0
 
 First working release.

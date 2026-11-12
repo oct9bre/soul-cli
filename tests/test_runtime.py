@@ -91,7 +91,7 @@ def test_non_truecolor_still_settles_cleanly():
     assert animated.lines == static.lines
 
 
-def test_mono_theme_fades_without_colour():
+def test_mono_theme_does_not_blink_the_fade():
     from soul.theme import MONO
 
     output, clock, _ = render(
@@ -101,4 +101,28 @@ def test_mono_theme_fades_without_colour():
         color=False,
     )
     assert "hello" in output.lines
-    assert clock.sleeps
+    assert output.frames == []
+    assert clock.sleeps == []
+
+
+def test_slow_playback_adds_frames_instead_of_dropping_the_frame_rate():
+    fast, _, _ = render(
+        "::: fade duration=0.4\nhello\n:::", instant=False, speed=1.0, fps=30
+    )
+    slow, clock, _ = render(
+        "::: fade duration=0.4\nhello\n:::", instant=False, speed=0.2, fps=30
+    )
+
+    # 0.4s at 30fps = 12 steps, 2.0s at 30fps = 60 steps (+ the settling frame).
+    assert len(fast.frames) == 13
+    assert len(slow.frames) == 61
+    assert sum(clock.sleeps) == pytest.approx(2.0, abs=1e-6)
+
+
+def test_fade_frame_gap_matches_the_requested_fps_at_any_speed():
+    _, clock, _ = render(
+        "::: fade duration=0.4\nhello\n:::", instant=False, speed=0.5, fps=25
+    )
+    # 0.8s of wall time drawn at 25fps.
+    assert len(clock.sleeps) == 20
+    assert clock.sleeps == pytest.approx([1 / 25] * 20, abs=1e-9)
