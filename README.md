@@ -53,6 +53,14 @@ soul letter.md
 
 Press `Ctrl-C` to stop at any time. Your terminal is left clean.
 
+## Examples
+
+- `examples/letter.md` — the short demo above.
+- `examples/showcase/` — seven pieces that exercise every directive and option:
+  a named-colour spectrum, a slow transmission, a Markdown stress test, a
+  deliberately slow lullaby, a light-terminal piece, and the edge cases. Start
+  with [examples/showcase/README.md](examples/showcase/README.md).
+
 ## Directives
 
 Soul adds three directives, written as Pandoc-style fenced divs:

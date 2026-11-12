@@ -5,6 +5,8 @@
 - The cursor is hidden while a document animates and restored on completion or
   interrupt, so it no longer blinks at the end of a fade or the start of the next
   line.
+- Seven showcase documents under `examples/showcase/` exercise every directive,
+  every option, both argument syntaxes, and the graceful-degradation paths.
 
 ## 0.1.1
 
