@@ -1,25 +1,40 @@
 # Directives
 
-Soul extends Markdown with Pandoc-style fenced divs. A directive wraps the blocks
-inside it and changes how they are revealed.
+Soul extends Markdown with two ways to add pacing, silence, and visual effects to your prose:
+1. **Container Blocks**: Pandoc-style fenced divs (`::: directive ... :::`).
+2. **Inline Tags**: CSS/Rich-style inline tags (`[effect:options]...[/effect]`).
 
-```markdown
-::: fade
-I kept the porch light on for a week.
-:::
-```
+Both methods support identical options and drive Soul's live runtime animation loop.
 
-The opening fence is at least three colons, followed by a directive name and optional
-arguments. The closing fence is a line of colons.
+---
 
-## `fade`
+## Syntax Options
 
-Reveals text by resolving it from a dim colour to its final style.
-
+### Container Blocks
 ```markdown
 ::: fade duration=1.2
 Some things take longer to surface.
 :::
+```
+
+### Inline Tags
+```markdown
+[fade:duration=1.2]Some things take longer to surface.[/fade]
+```
+
+---
+
+## Effect Reference
+
+### `fade`
+Reveals text by resolving it from a dim colour to its final style.
+
+```markdown
+::: fade duration=1.2 from=#0b1020 to=grey70
+A room can hold the shape of someone who has left it.
+:::
+
+[fade:duration=1.4;from=grey50;to=#3a3a3a]Except the dust, which has been falling toward the floor for years.[/fade]
 ```
 
 | Option | Default | Description |
@@ -28,27 +43,17 @@ Some things take longer to surface.
 | `from` | theme | Starting colour, for example `from=#332b2b` |
 | `to` | body colour | Colour the line settles on, for example `to=grey50` |
 
-Without `to`, each span settles on its own themed colour, so bold and inline code keep
-their colour. With `to`, the whole line settles on that colour while keeping its
-bold, italic, and code attributes. Use `to=` with a slow `duration` to make a line
-recede like a memory.
+---
+
+### `type`
+Reveals text one character at a time, with a longer pause after sentence endings. The line is never wiped and repainted, so fast typing does not flicker.
 
 ```markdown
-::: fade duration=2.4 to=grey50
-Some memories arrive, then quietly step back.
+::: type cps=30 linger=4
+At 2 a.m. the streets remembered they were rivers.
 :::
-```
 
-## `type`
-
-Reveals text one character at a time, with a longer pause after sentence endings.
-Characters are appended to the line as they appear; the line is never wiped and
-repainted, so fast typing does not flicker.
-
-```markdown
-::: type cps=18
-I told myself it was for you.
-:::
+[type:cps=18]I told myself it was for you.[/type]
 ```
 
 | Option | Default | Description |
@@ -56,15 +61,17 @@ I told myself it was for you.
 | `cps` | `28` | Characters per second |
 | `linger` | `3` | Extra pause multiplier after `.`, `!`, and `?` |
 
-## `pulse`
+---
 
-Breathes toward a highlight colour and returns to the line's normal style. One beat
-is a slow inhale and exhale; higher `beats` values repeat it.
+### `pulse`
+Breathes toward a highlight colour and returns to the line's normal style. One beat is a slow inhale and exhale; higher `beats` values repeat it.
 
 ```markdown
-::: pulse duration=1.6 beats=2 colour=cyan
-The room is still here.
+::: pulse duration=1.0 beats=2 colour=orange1
+Nothing in the room is breathing.
 :::
+
+[pulse:colour=cyan]The lamp still answers when you touch the switch.[/pulse]
 ```
 
 | Option | Default | Description |
@@ -73,15 +80,17 @@ The room is still here.
 | `beats` | `1` | Whole number of brightness cycles |
 | `colour` | theme highlight | Peak colour |
 
-## `reveal`
+---
 
-Starts as a low-contrast mask and resolves into the real words, left to right.
-Whitespace and wide characters keep their cells, so the line never changes width.
+### `reveal`
+Starts as a low-contrast mask and resolves into the real words, left to right. Whitespace and wide characters keep their cells, so the line never changes width.
 
 ```markdown
-::: reveal duration=1.1 mask=░
-The signal does not repeat.
+::: reveal duration=0.8 mask=+
+The windows have been open all night.
 :::
+
+[reveal]Every object remembers the last hand that moved it.[/reveal]
 ```
 
 | Option | Default | Description |
@@ -89,16 +98,17 @@ The signal does not repeat.
 | `duration` | `0.9` | Seconds for the mask to dissolve |
 | `mask` | `░` | One or more single-cell placeholder characters, cycled by position |
 
-## `sweep`
+---
 
-Draws the line first, then sends one soft band of light across it. The band enters
-from the left, crosses the text, and leaves; the line settles back to its normal
-colour. It works best on short lines and headings.
+### `sweep`
+Draws the line first, then sends one soft band of light across it. The band enters from the left, crosses the text, and leaves; the line settles back to its normal colour.
 
 ```markdown
-::: sweep duration=1.0 colour=white
-DEEP FIELD TRANSMISSION
+::: sweep duration=1.0 colour=deep_sky_blue1
+and the light, which has not decided where to land
 :::
+
+[sweep]THE HOUSE IS LISTENING[/sweep]
 ```
 
 | Option | Default | Description |
@@ -106,12 +116,16 @@ DEEP FIELD TRANSMISSION
 | `duration` | `0.9` | Seconds for the light to cross the line |
 | `colour` | theme highlight | Colour of the moving band |
 
-## `pause`
+---
 
-Adds silence. It takes no content.
+### `pause`
+Adds silence. It takes no content in container blocks.
 
 ```markdown
 ::: pause 1.5
+:::
+
+::: pause duration=0.6
 :::
 ```
 
@@ -119,22 +133,13 @@ Adds silence. It takes no content.
 | --- | --- | --- |
 | `duration` | `0.8` | Seconds to wait |
 
-## Rules and limits
+---
+
+## Rules and Limits
 
 - Nesting directives is not supported; Soul reports an error instead of guessing.
-- A block may use one content directive (`fade`, `type`, `pulse`, `reveal`, or
-  `sweep`). If several are given, the last one wins and a warning is printed.
-- `pulse`, `reveal`, and `sweep` are colour effects. Under `--theme mono`,
-  `NO_COLOR`, a non-terminal stdout, or `--instant`, they render as ordinary
-  static text instead of blinking.
-- Inline Markdown (`**bold**`, `*italic*`, `` `code` ``, links) is preserved inside
-  directives.
+- A block may use one content directive (`fade`, `type`, `pulse`, `reveal`, or `sweep`). If several are given, the last one wins and a warning is printed.
+- `pulse`, `reveal`, and `sweep` are colour effects. Under `--theme mono`, `NO_COLOR`, a non-terminal stdout, or `--instant`, they render as ordinary static text instead of blinking.
+- Inline Markdown (`**bold**`, `*italic*`, `` `code` ``, links) is preserved inside directives.
 - Unknown directives produce a warning on stderr and render as ordinary text.
-- Directive arguments may be written as `name=value` or as a single positional value
-  (for example `::: pause 2`).
-
-## Compatibility
-
-`:::` fences are a Pandoc extension, not CommonMark. GitHub renders them as literal
-text, so the prose survives but the effect is lost. Keep the effect optional: a letter
-should still read without it.
+- Directive arguments may be written as `name=value` or as a single positional value (for example `::: pause 2` or `[type:120]`).
