@@ -17,13 +17,15 @@ standard input instead.
 ## What it writes
 
 Rendered text on stdout and diagnostics on stderr. In animated mode it uses terminal
-control sequences (cursor return and line erase) on stdout to redraw the current line.
-When stdout is not a terminal, those sequences are never emitted.
+control sequences (cursor return, line erase, and cursor hide/restore) on stdout to
+redraw the current line and keep the cursor from blinking during playback. When
+stdout is not a terminal, those sequences are never emitted.
 
 ## Interrupting
 
-`Ctrl-C` restores a clean terminal state and exits with code `130`. Soul never hides
-the cursor, so there is no cursor state to recover.
+`Ctrl-C` restores a clean terminal state and exits with code `130`. The cursor is
+hidden only while a document is animating and is restored when playback finishes or
+is interrupted.
 
 ## Untrusted input
 

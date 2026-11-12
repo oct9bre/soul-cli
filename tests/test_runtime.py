@@ -126,3 +126,47 @@ def test_fade_frame_gap_matches_the_requested_fps_at_any_speed():
     # 0.8s of wall time drawn at 25fps.
     assert len(clock.sleeps) == 20
     assert clock.sleeps == pytest.approx([1 / 25] * 20, abs=1e-9)
+
+
+def test_cursor_is_hidden_while_animating_and_restored():
+    output, _, _ = render("::: fade duration=0.1\nhello\n:::", instant=False)
+
+    assert output.cursor_events == ["hide", "show"]
+    assert output.cursor_visible is True
+
+
+def test_static_render_never_touches_the_cursor():
+    output, _, _ = render("::: fade\nhello\n:::", instant=True)
+
+    assert output.cursor_events == []
+    assert output.cursor_visible is True
+
+
+def test_cursor_is_restored_when_playback_is_interrupted():
+    from rich.text import Text
+
+    from soul.document import Block, Directive, Document
+    from soul.runtime import play
+    from tests.support import FakeClock, RecordingOutput, make_context
+
+    class InterruptingOutput(RecordingOutput):
+        def rewrite_line(self, text, *, erase=True):  # type: ignore[no-untyped-def]
+            raise KeyboardInterrupt
+
+    document = Document(
+        blocks=(
+            Block(
+                kind="paragraph",
+                text=Text("hello"),
+                directives=(Directive("fade"),),
+            ),
+        )
+    )
+    output = InterruptingOutput(instant=False)
+    context = make_context(output, FakeClock(), instant=False)
+
+    with pytest.raises(KeyboardInterrupt):
+        play(document, context)
+
+    assert output.cursor_events == ["hide", "show"]
+    assert output.cursor_visible is True

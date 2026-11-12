@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- The cursor is hidden while a document animates and restored on completion or
+  interrupt, so it no longer blinks at the end of a fade or the start of the next
+  line.
+
 ## 0.1.1
 
 - `--speed` now changes how long an effect lasts without lowering its frame rate;

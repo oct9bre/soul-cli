@@ -31,6 +31,8 @@ class Output(Protocol):
 
     def write_line(self, text: Text) -> None: ...
     def rewrite_line(self, text: Text, *, erase: bool = True) -> None: ...
+    def hide_cursor(self) -> None: ...
+    def show_cursor(self) -> None: ...
     def newline(self) -> None: ...
     def reset(self) -> None: ...
 
@@ -114,6 +116,27 @@ class TerminalOutput:
     def newline(self) -> None:
         self.stream.write("\n")
         self.stream.flush()
+
+    def hide_cursor(self) -> None:
+        """Hide the cursor while text is being redrawn in place."""
+        if not (self.capabilities.is_tty and self.emit_control):
+            return
+        try:
+            self.stream.write("\x1b[?25l")
+            self.stream.flush()
+        except Exception:
+            # Cursor cosmetics must never break a render.
+            pass
+
+    def show_cursor(self) -> None:
+        """Restore the cursor. Safe to call more than once."""
+        if not self.capabilities.is_tty:
+            return
+        try:
+            self.stream.write("\x1b[?25h")
+            self.stream.flush()
+        except Exception:
+            pass
 
     def reset(self) -> None:
         """Leave the cursor at a clean line start after an interrupt."""

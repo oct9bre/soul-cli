@@ -111,3 +111,28 @@ def test_rewrite_without_erase_only_returns_the_cursor():
     assert stream.value.startswith("\r")
     assert "\x1b[2K" not in stream.value
     assert "hello" in stream.value
+
+
+def test_cursor_is_hidden_and_shown_on_a_tty():
+    stream = FakeStream(tty=True)
+    console = _console(stream, tty=True)
+    capabilities = Capabilities(50, True, True, True, False)
+    output = TerminalOutput(console, stream, capabilities, emit_control=True)
+
+    output.hide_cursor()
+    output.show_cursor()
+
+    assert "\x1b[?25l" in stream.value
+    assert "\x1b[?25h" in stream.value
+
+
+def test_cursor_control_is_never_emitted_off_a_tty():
+    stream = FakeStream(tty=False)
+    console = _console(stream, tty=False)
+    capabilities = Capabilities(50, False, False, False, True)
+    output = TerminalOutput(console, stream, capabilities, emit_control=False)
+
+    output.hide_cursor()
+    output.show_cursor()
+
+    assert stream.value == ""

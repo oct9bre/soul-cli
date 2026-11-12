@@ -57,6 +57,8 @@ class RecordingOutput:
         self.lines: list[str] = []
         self.frames: list[str] = []
         self._pending: str | None = None
+        self.cursor_visible = True
+        self.cursor_events: list[str] = []
 
     @property
     def width(self) -> int:
@@ -78,6 +80,14 @@ class RecordingOutput:
 
     def reset(self) -> None:
         self._pending = None
+
+    def hide_cursor(self) -> None:
+        self.cursor_visible = False
+        self.cursor_events.append("hide")
+
+    def show_cursor(self) -> None:
+        self.cursor_visible = True
+        self.cursor_events.append("show")
 
 
 def make_context(

@@ -50,15 +50,37 @@ def _play_block(
     effect_type().play(lines, ctx, directive)
 
 
-def play(document: Document, ctx: RenderContext) -> None:
-    last_visible = max(
-        (index for index, block in enumerate(document.blocks) if block.kind != "empty"),
-        default=-1,
+_ANIMATING = frozenset({"fade", "type", "pause"})
+
+
+def _will_animate(document: Document, ctx: RenderContext) -> bool:
+    if ctx.instant:
+        return False
+    return any(
+        directive.name in _ANIMATING
+        for block in document.blocks
+        for directive in block.directives
     )
-    for index, block in enumerate(document.blocks):
-        _play_block(
-            block,
-            ctx,
-            first=index == 0,
-            last=index == last_visible,
+
+
+def play(document: Document, ctx: RenderContext) -> None:
+    hiding_cursor = _will_animate(document, ctx)
+    if hiding_cursor:
+        # A visible cursor blinks at the end of every redrawn line and at the
+        # start of the next one. Hide it for the whole performance.
+        ctx.output.hide_cursor()
+    try:
+        last_visible = max(
+            (index for index, block in enumerate(document.blocks) if block.kind != "empty"),
+            default=-1,
         )
+        for index, block in enumerate(document.blocks):
+            _play_block(
+                block,
+                ctx,
+                first=index == 0,
+                last=index == last_visible,
+            )
+    finally:
+        if hiding_cursor:
+            ctx.output.show_cursor()
