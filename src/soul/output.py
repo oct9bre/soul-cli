@@ -1,0 +1,114 @@
+"""Terminal output: the only place that writes to the screen.
+
+Effects never touch streams directly. They call `write_line` (commit a finished
+line) or `rewrite_line` (redraw the current line). That single distinction is
+what keeps the renderer scroll-preserving and testable.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from typing import Mapping, Protocol, TextIO
+
+from rich.console import Console
+from rich.text import Text
+
+
+@dataclass(frozen=True)
+class Capabilities:
+    width: int
+    is_tty: bool
+    color: bool
+    truecolor: bool
+    instant: bool
+
+
+class Output(Protocol):
+    width: int
+    console: Console
+    capabilities: Capabilities
+
+    def write_line(self, text: Text) -> None: ...
+    def rewrite_line(self, text: Text) -> None: ...
+    def newline(self) -> None: ...
+    def reset(self) -> None: ...
+
+
+def _isatty(stream: object) -> bool:
+    isatty = getattr(stream, "isatty", None)
+    if not callable(isatty):
+        return False
+    try:
+        return bool(isatty())
+    except Exception:
+        return False
+
+
+def detect_capabilities(
+    console: Console,
+    stream: object,
+    *,
+    forced_instant: bool | None = None,
+    env: Mapping[str, str] | None = None,
+) -> Capabilities:
+    """Decide how much the terminal can do, and whether to animate at all."""
+    env = os.environ if env is None else env
+    is_tty = _isatty(stream)
+    env_allows_color = "NO_COLOR" not in env and env.get("TERM", "") != "dumb"
+    color = is_tty and env_allows_color
+    truecolor = color and console.color_system == "truecolor"
+    instant = (
+        forced_instant
+        if forced_instant is not None
+        else (not is_tty or not color)
+    )
+    return Capabilities(
+        width=console.width,
+        is_tty=is_tty,
+        color=color,
+        truecolor=truecolor,
+        instant=instant,
+    )
+
+
+class TerminalOutput:
+    """Writes pre-wrapped lines to a terminal, with careful redraw support."""
+
+    def __init__(
+        self,
+        console: Console,
+        stream: TextIO,
+        capabilities: Capabilities,
+        *,
+        emit_control: bool,
+    ) -> None:
+        self.console = console
+        self.stream = stream
+        self.capabilities = capabilities
+        self.emit_control = emit_control
+
+    @property
+    def width(self) -> int:
+        return self.console.width
+
+    def write_line(self, text: Text) -> None:
+        self.console.print(text, end="\n", soft_wrap=True, highlight=False)
+
+    def rewrite_line(self, text: Text) -> None:
+        if not self.emit_control:
+            self.write_line(text)
+            return
+        self.stream.write("\r\x1b[2K")
+        self.stream.flush()
+        self.console.print(text, end="", soft_wrap=True, highlight=False)
+        self.stream.flush()
+
+    def newline(self) -> None:
+        self.stream.write("\n")
+        self.stream.flush()
+
+    def reset(self) -> None:
+        """Leave the cursor at a clean line start after an interrupt."""
+        self.stream.write("\n")
+        self.stream.flush()

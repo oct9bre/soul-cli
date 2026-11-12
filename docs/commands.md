@@ -1,0 +1,48 @@
+# Commands
+
+## `soul FILE`
+
+Reads a Markdown file and renders it with pacing.
+
+```bash
+soul letter.md
+cat letter.md | soul -
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `--instant` / `--animate` | auto | Force static output, or force animation even when piped |
+| `-t, --theme [dark\|light\|mono]` | `dark` | Colour palette and fade origin |
+| `-s, --speed FLOAT` | `1.0` | Playback multiplier; `2.0` is twice as fast |
+| `--fps INTEGER` | `30` | Animation frame rate |
+| `-w, --width INTEGER` | detected | Wrap width override |
+| `--version` | — | Print the version and exit |
+
+`--speed` accepts `0.1`–`20.0`, `--fps` accepts `1`–`120`, and `--width` accepts
+`20`–`500`. Values outside those ranges are rejected by the argument parser.
+
+## Streams
+
+- Rendered document lines go to **stdout**.
+- Warnings and errors go to **stderr**.
+- `--version` and `--help` write to **stdout**.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success, including unknown-directive warnings |
+| `1` | Runtime error: missing, unreadable, or undecodable file; invalid markup |
+| `2` | Usage error: unknown option, missing argument, out-of-range value |
+| `130` | Interrupted with `Ctrl-C` |
+
+## Automatic static mode
+
+Animation is skipped when output is not a terminal, when `NO_COLOR` is set, when
+`TERM=dumb`, or when `--instant` is passed. In that mode Soul emits plain text with
+no escape codes, so redirection is safe:
+
+```bash
+soul letter.md > letter.txt
+soul letter.md | less -R
+```

@@ -3,7 +3,13 @@ __pycache__/
 *$py.class
 *.egg-info/
 .venv/
+venv/
 .env
 .vscode/
 .idea/
-.ash/
+.ash
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/

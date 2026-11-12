@@ -308,40 +308,27 @@ cleanup()
 
 # Custom Markup
 
-Soul extends Markdown.
-
-Example
+Soul extends Markdown with Pandoc-style fenced divs. A directive wraps the blocks
+inside it and changes how they are revealed.
 
 ```md
-:::
+::: fade
 Some memories fade.
 :::
 ```
 
 ```md
-:::
-Deleted words.
-:::
-```
-
-```md
-:::
-This sentence matters.
+::: type
+Deleted words, arriving one at a time.
 :::
 ```
 
 ```md
-:::
-:::
-```
-
-```md
-:::
-...
+::: pause 1.5
 :::
 ```
 
-These become render nodes.
+These become render nodes. Unknown directives render as ordinary text.
 
 ---
 
@@ -490,16 +477,10 @@ Soul renders both participants.
 Standalone
 
 ```
-soul render diary.md
+soul diary.md
 ```
 
-```
-soul preview diary.md
-```
-
-```
-soul export diary.md
-```
+`preview`, `export`, and multi-file books are future work; v0.1 reads one file.
 
 ---
 

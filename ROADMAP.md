@@ -146,9 +146,9 @@ Example:
 
 Normal text.
 
-::fade
+::: fade
 I waited for you to come back.
-::
+:::
 ```
 
 Your parser detects:
@@ -162,9 +162,9 @@ Soul Block:
 Start with only:
 
 ```
-::fade
-::type
-::pause
+::: fade
+::: type
+::: pause
 ```
 
 Do not make 50 features.
@@ -409,9 +409,9 @@ Start with:
 
 This is my document.
 
-::fade
+::: fade
 This sentence appears slowly.
-::
+:::
 ```
 
 Run:

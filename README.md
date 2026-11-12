@@ -1,33 +1,143 @@
 # Soul
 
-Ink
-Write.
+**A terminal reader that gives Markdown pacing and atmosphere.**
 
-Echo
-Remember.
-
-Pulse
-Share.
+Most renderers ask *"how should this text look?"* Soul asks *"how should this text feel?"*
+It reads a Markdown file and reveals it at a human pace: a sentence can arrive slowly,
+a line can resolve out of the dark, and silence can be part of the page.
 
 ```
-Ink
-Thought becomes words.
-
-Echo
-Words become memory.
-
-Pulse
-Memory becomes connection.
+soul letter.md
 ```
 
-Ink
-writes.
+Soul is for journals, letters, memories, and stories — writing where the pauses matter
+as much as the words.
 
-Echo
-remembers.
+## Install
 
-Soul
-shows.
+From a checkout:
 
-Pulse
-connects.
+```bash
+pip install .
+```
+
+The distribution is named `soul-cli`, so `pip install soul-cli` will work once
+0.1.0 is published to PyPI. Requires Python 3.10+.
+
+## Quick start
+
+Create `letter.md`:
+
+```markdown
+# The last light
+
+::: fade
+I kept the porch light on for a week.
+:::
+
+::: type
+I told myself it was for you.
+:::
+
+::: pause 2
+:::
+
+The bulb burned out on Sunday.
+```
+
+Read it:
+
+```bash
+soul letter.md
+```
+
+Press `Ctrl-C` to stop at any time. Your terminal is left clean.
+
+## Directives
+
+Soul adds three directives, written as Pandoc-style fenced divs:
+
+| Directive | Effect | Options |
+| --- | --- | --- |
+| `::: fade` | The line resolves from dim to full brightness | `duration` (seconds, default `0.6`), `from` (color) |
+| `::: type` | Characters arrive one at a time | `cps` (characters/second, default `28`), `linger` (punctuation pause multiplier, default `3`) |
+| `::: pause` | Silence; no content | `duration` (seconds, default `0.8`) |
+
+```markdown
+::: fade duration=1.2
+Some things take longer to surface.
+:::
+
+::: pause 1.5
+:::
+```
+
+Unknown directives are reported on stderr and rendered as ordinary text. Soul never
+drops your words because it did not understand one line.
+
+## Options
+
+```
+soul [OPTIONS] FILE
+
+  --instant / --animate     Force static or animated output
+  -t, --theme [dark|light|mono]
+  -s, --speed FLOAT         Playback multiplier (2.0 = twice as fast)
+  --fps INTEGER             Animation frame rate (default 30)
+  -w, --width INTEGER       Override the detected terminal width
+  --version
+```
+
+Use `-` as `FILE` to read standard input.
+
+## When Soul stays still
+
+Animation is disabled automatically when it would be unhelpful or unwanted:
+
+- output is not a terminal (pipes, files, CI)
+- `NO_COLOR` is set
+- `TERM=dumb`
+- `--instant` is passed
+
+`--animate` forces playback even when piped.
+
+```
+soul letter.md > letter.txt      # plain text, no escape codes
+soul letter.md --speed 3         # a fast read
+soul letter.md --theme light     # light terminal background
+```
+
+## Documentation
+
+- [Commands and exit codes](docs/commands.md)
+- [Directive reference](docs/directives.md)
+- [Privacy and safety](docs/privacy.md)
+
+## Status
+
+Soul is at **0.1.0**: a reading renderer, not a general animation SDK. The effect
+layer is deliberately small so it can be extracted into a public API later, once
+real documents have shown what it needs.
+
+Known limitations:
+
+- `fade` looks best on a truecolor terminal whose background matches the selected
+  theme (`dark` by default). Without truecolor it falls back to coarse steps.
+- Effects animate one visual line at a time. A very long paragraph is revealed line
+  by line rather than as one block.
+- Resizing the terminal mid-animation applies from the next block.
+- `::: fade` fences render as literal text on GitHub and other strict Markdown
+  renderers. The prose remains readable; only the effect is lost.
+
+## Philosophy
+
+Ink writes. Echo remembers. Soul shows. Pulse connects.
+
+> "Words tell the story. Soul tells you how it felt."
+
+See [VISION.md](VISION.md) for the full idea and [DESIGN.md](DESIGN.md) for the
+architecture.
+
+## License
+
+MIT
