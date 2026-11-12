@@ -118,8 +118,28 @@ and the light, which has not decided where to land
 
 ---
 
+### `glitch`
+Characters randomly scramble, flicker, and shift until snapping into focus. Perfect for corrupted data or breaking thoughts.
+
+```markdown
+::: glitch duration=0.8 intensity=0.3
+TRANSMISSION CORRUPTED
+:::
+
+[glitch:duration=1.0;intensity=0.5]TRANSMISSION CORRUPTED[/glitch]
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `duration` | `0.8` | Seconds for the glitch to resolve |
+| `intensity` | `0.3` | Corruption magnitude (0.01 to 1.0) |
+| `chars` | *various* | Characters used for corruption noise |
+
+---
+
 ### `pause`
 Adds silence. It takes no content in container blocks.
+
 
 ```markdown
 ::: pause 1.5
