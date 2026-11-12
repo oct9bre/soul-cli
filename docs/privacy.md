@@ -17,8 +17,9 @@ standard input instead.
 ## What it writes
 
 Rendered text on stdout and diagnostics on stderr. In animated mode it uses terminal
-control sequences (cursor return, line erase, and cursor hide/restore) on stdout to
-redraw the current line and keep the cursor from blinking during playback. When
+control sequences (cursor return, colour changes, and cursor hide/restore) on stdout
+to resolve fades in place and keep the cursor from blinking during playback. A
+typewriter line is only ever appended to; it is never erased or repainted. When
 stdout is not a terminal, those sequences are never emitted.
 
 ## Interrupting

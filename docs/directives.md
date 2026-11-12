@@ -30,6 +30,8 @@ Some things take longer to surface.
 ## `type`
 
 Reveals text one character at a time, with a longer pause after sentence endings.
+Characters are appended to the line as they appear; the line is never wiped and
+repainted, so fast typing does not flicker.
 
 ```markdown
 ::: type cps=18

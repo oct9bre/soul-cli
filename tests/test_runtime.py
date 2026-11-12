@@ -40,6 +40,57 @@ def test_typewriter_reveals_one_character_per_frame():
     assert clock.sleeps == pytest.approx([0.01, 0.01])
 
 
+def test_typewriter_appends_and_never_redraws():
+    from soul.parse import parse_markdown
+    from soul.runtime import play
+    from tests.support import FakeClock, RecordingOutput, make_context
+
+    class TrackingOutput(RecordingOutput):
+        def __init__(self) -> None:
+            super().__init__(instant=False)
+            self.pieces: list[str] = []
+            self.rewrites = 0
+
+        def write_text(self, text) -> None:  # type: ignore[no-untyped-def]
+            self.pieces.append(text.plain)
+            super().write_text(text)
+
+        def rewrite_line(self, text, *, erase=True) -> None:  # type: ignore[no-untyped-def]
+            self.rewrites += 1
+            super().rewrite_line(text, erase=erase)
+
+    output = TrackingOutput()
+    context = make_context(output, FakeClock(), instant=False)
+    play(parse_markdown("::: type cps=100\nab\n:::"), context)
+
+    assert output.pieces == ["a", "b"]
+    assert output.rewrites == 0
+    assert output.lines == ["ab"]
+
+
+def test_typewriter_keeps_inline_styles_per_character():
+    from soul.parse import parse_markdown
+    from soul.runtime import play
+    from tests.support import FakeClock, RecordingOutput, make_context
+
+    class StyleOutput(RecordingOutput):
+        def __init__(self) -> None:
+            super().__init__(instant=False)
+            self.pieces: list[object] = []
+
+        def write_text(self, text) -> None:  # type: ignore[no-untyped-def]
+            self.pieces.append(text)
+            super().write_text(text)
+
+    output = StyleOutput()
+    context = make_context(output, FakeClock(), instant=False)
+    play(parse_markdown("::: type cps=100\n**hi**\n:::"), context)
+
+    first = output.pieces[0]
+    assert first.plain == "h"
+    assert any("soul.strong" in str(span.style) for span in first.spans)
+
+
 def test_typewriter_lingers_on_sentence_endings():
     output, clock, _ = render("::: type cps=100\nab.\n:::", instant=False)
 

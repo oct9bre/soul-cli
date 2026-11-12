@@ -113,6 +113,20 @@ def test_rewrite_without_erase_only_returns_the_cursor():
     assert "hello" in stream.value
 
 
+def test_write_text_appends_without_returning_or_erasing():
+    stream = FakeStream(tty=True)
+    console = _console(stream, tty=True)
+    capabilities = Capabilities(50, True, True, True, False)
+    output = TerminalOutput(console, stream, capabilities, emit_control=True)
+
+    output.write_text(console.render_str("a"))
+    output.write_text(console.render_str("b"))
+
+    assert stream.value == "ab"
+    assert "\r" not in stream.value
+    assert "\x1b[2K" not in stream.value
+
+
 def test_cursor_is_hidden_and_shown_on_a_tty():
     stream = FakeStream(tty=True)
     console = _console(stream, tty=True)

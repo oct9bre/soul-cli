@@ -123,7 +123,7 @@ soul letter.md --theme light     # light terminal background
 
 ## Status
 
-Soul is at **0.1.2**: a reading renderer, not a general animation SDK. The effect
+Soul is at **0.1.3**: a reading renderer, not a general animation SDK. The effect
 layer is deliberately small so it can be extracted into a public API later, once
 real documents have shown what it needs.
 

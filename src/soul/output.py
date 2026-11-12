@@ -1,8 +1,9 @@
 """Terminal output: the only place that writes to the screen.
 
 Effects never touch streams directly. They call `write_line` (commit a finished
-line) or `rewrite_line` (redraw the current line). That single distinction is
-what keeps the renderer scroll-preserving and testable.
+line), `write_text` (append to the current line), or `rewrite_line` (repaint the
+current line). That distinction is what keeps the renderer scroll-preserving and
+testable.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ class Output(Protocol):
     capabilities: Capabilities
 
     def write_line(self, text: Text) -> None: ...
+    def write_text(self, text: Text) -> None: ...
     def rewrite_line(self, text: Text, *, erase: bool = True) -> None: ...
     def hide_cursor(self) -> None: ...
     def show_cursor(self) -> None: ...
@@ -96,6 +98,16 @@ class TerminalOutput:
 
     def write_line(self, text: Text) -> None:
         self.console.print(text, end="\n", soft_wrap=True, highlight=False)
+
+    def write_text(self, text: Text) -> None:
+        """Append text at the cursor without returning to line start.
+
+        This is the typewriter's primitive: because nothing is erased, the
+        terminal never repaints a partial line, so there is nothing to blink
+        or flash at high character rates.
+        """
+        self.console.print(text, end="", soft_wrap=True, highlight=False)
+        self.stream.flush()
 
     def rewrite_line(self, text: Text, *, erase: bool = True) -> None:
         """Redraw the current line in a single write.

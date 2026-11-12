@@ -74,6 +74,10 @@ class RecordingOutput:
         self.frames.append(text.plain)
         self._pending = text.plain
 
+    def write_text(self, text) -> None:  # type: ignore[no-untyped-def]
+        self._pending = (self._pending or "") + text.plain
+        self.frames.append(self._pending)
+
     def newline(self) -> None:
         self.lines.append(self._pending if self._pending is not None else "")
         self._pending = None

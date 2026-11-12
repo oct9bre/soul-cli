@@ -147,11 +147,23 @@ def test_mono_theme_runs():
     assert "The porch light stayed on." in result.stdout
 
 
-def test_animate_forces_frames_even_when_piped():
+def test_animate_forces_frames_even_when_piped(monkeypatch):
+    seen = {}
+    real_play = cli.play
+
+    def spy(document, context):
+        seen["instant"] = context.instant
+        return real_play(document, context)
+
+    monkeypatch.setattr(cli, "play", spy)
     result = invoke("--animate", "--width", "50", str(FIXTURES / "letter.md"))
+
     assert result.exit_code == 0
-    assert "\r\x1b[2K" in result.stdout
+    assert seen["instant"] is False
     assert "The porch light stayed on." in result.stdout
+    # No colour means the fade is static and the typewriter appends, so a piped
+    # stream stays free of redraw sequences even when animation is forced.
+    assert "\r\x1b[2K" not in result.stdout
 
 
 def test_double_dash_stops_option_parsing():

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- The typewriter appends each character instead of erasing and repainting the
+  line. High `cps` values no longer strobe, and typed lines contain no redraw
+  sequences at all.
+
 ## 0.1.2
 
 - The cursor is hidden while a document animates and restored on completion or

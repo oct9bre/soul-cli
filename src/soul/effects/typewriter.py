@@ -35,7 +35,9 @@ class TypeWriterEffect:
                 ctx.output.write_line(line)
                 continue
             for count in range(1, len(plain) + 1):
-                ctx.output.rewrite_line(line[:count])
+                # Append one character. Redrawing the whole line per keystroke
+                # repaints it dozens of times a second, which reads as a blink.
+                ctx.output.write_text(line[count - 1 : count])
                 character = plain[count - 1]
                 if character in _STRONG_PAUSE:
                     ctx.pause(delay * linger)
