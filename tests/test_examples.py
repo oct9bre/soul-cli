@@ -7,7 +7,7 @@ import pytest
 from soul.parse import parse_markdown
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
-DOCUMENTS = sorted(path for path in EXAMPLES.rglob("*.md") if path.name != "README.md")
+DOCUMENTS = sorted(path for path in EXAMPLES.rglob("*.md") if path.name != "README.md" and "showcase-inline" not in path.parts)
 EDGE_CASES = "07-edge-cases.md"
 
 

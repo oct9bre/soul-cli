@@ -56,19 +56,22 @@ Press `Ctrl-C` to stop at any time. Your terminal is left clean.
 ## Examples
 
 - `examples/letter.md` — the short demo above.
-- `examples/showcase/` — seven pieces that exercise every directive and option:
+- `examples/showcase/` — eight pieces that exercise every directive and option:
   a named-colour spectrum, a slow transmission, a Markdown stress test, a
-  deliberately slow lullaby, a light-terminal piece, and the edge cases. Start
-  with [examples/showcase/README.md](examples/showcase/README.md).
+  deliberately slow lullaby, a light-terminal piece, the edge cases, and the new
+  colour effects. Start with [examples/showcase/README.md](examples/showcase/README.md).
 
 ## Directives
 
-Soul adds three directives, written as Pandoc-style fenced divs:
+Soul adds six directives, written as Pandoc-style fenced divs:
 
 | Directive | Effect | Options |
 | --- | --- | --- |
-| `::: fade` | The line resolves from dim to full brightness | `duration` (seconds, default `0.6`), `from` (color) |
+| `::: fade` | The line resolves from one colour to another | `duration` (seconds, default `0.6`), `from` (starting colour), `to` (settling colour) |
 | `::: type` | Characters arrive one at a time | `cps` (characters/second, default `28`), `linger` (punctuation pause multiplier, default `3`) |
+| `::: pulse` | The line breathes toward a highlight colour and settles | `duration` (default `1.2`), `beats` (whole number, default `1`), `colour` (peak colour) |
+| `::: reveal` | A mask resolves into the real words, left to right | `duration` (default `0.9`), `mask` (placeholder characters, default `░`) |
+| `::: sweep` | One soft band of light crosses an already visible line | `duration` (default `0.9`), `colour` (highlight colour) |
 | `::: pause` | Silence; no content | `duration` (seconds, default `0.8`) |
 
 ```markdown
@@ -123,16 +126,17 @@ soul letter.md --theme light     # light terminal background
 
 ## Status
 
-Soul is at **0.1.3**: a reading renderer, not a general animation SDK. The effect
+Soul is at **0.2.0**: a reading renderer, not a general animation SDK. The effect
 layer is deliberately small so it can be extracted into a public API later, once
 real documents have shown what it needs.
 
 Known limitations:
 
-- `fade` looks best on a truecolor terminal whose background matches the selected
-  theme (`dark` by default). Without truecolor it falls back to coarse steps.
-- `--theme mono` renders `fade` blocks as ordinary text: with no colour there is
-  no gradient, and a two-frame `dim` swap reads as a blink.
+- The colour effects look best on a truecolor terminal whose background matches the
+  selected theme (`dark` by default). Without truecolor they fall back to coarse
+  steps.
+- `--theme mono` renders `fade`, `pulse`, `reveal`, and `sweep` as ordinary text:
+  with no colour there is no gradient, and a two-frame `dim` swap reads as a blink.
 - Effects animate one visual line at a time. A very long paragraph is revealed line
   by line rather than as one block.
 - Resizing the terminal mid-animation applies from the next block.

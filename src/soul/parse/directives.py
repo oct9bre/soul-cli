@@ -6,16 +6,22 @@ import math
 import re
 import shlex
 
+from rich.cells import cell_len
 from rich.color import Color
 
 from soul.document import Directive
 
-KNOWN_DIRECTIVES = ("fade", "type", "pause")
+KNOWN_DIRECTIVES = ("fade", "type", "pause", "pulse", "reveal", "sweep")
 
+_INLINE_TAG_RE = re.compile(r"\[([a-zA-Z][\w-]*)(?::([^\]]+))?\](.*?)\[/\1\]", re.DOTALL)
+INLINE_TAG_RE = _INLINE_TAG_RE
 _ALLOWED_OPTIONS = {
-    "fade": {"duration", "from"},
+    "fade": {"duration", "from", "to"},
     "type": {"cps", "linger"},
     "pause": {"duration"},
+    "pulse": {"duration", "beats", "colour"},
+    "reveal": {"duration", "mask"},
+    "sweep": {"duration", "colour"},
 }
 
 _UNKNOWN_INLINE = re.compile(r"^ {0,3}:{3,}\s*([A-Za-z][\w-]*)")
@@ -52,6 +58,30 @@ def parse_directive(name: str, info: str) -> Directive:
             options[key] = value.strip()
         else:
             args.append(token)
+    return Directive(name=name.lower(), args=tuple(args), options=options)
+
+
+def parse_inline_tag(name: str, params: str) -> Directive:
+    """Build a directive from an inline tag parameter string (e.g. duration=1.4;from=a;to=b)."""
+    tail = params.strip()
+    options: dict[str, str] = {}
+    args: list[str] = []
+    if tail:
+        parts = tail.split(";")
+        for part in parts:
+            part = part.strip()
+            if not part:
+                continue
+            if "=" in part:
+                key, value = part.split("=", 1)
+                key = key.strip()
+                if not key:
+                    raise MarkupError(f"tag '[{name}]': empty option name")
+                if key in options:
+                    raise MarkupError(f"tag '[{name}]': option '{key}' given twice")
+                options[key] = value.strip()
+            else:
+                args.append(part)
     return Directive(name=name.lower(), args=tuple(args), options=options)
 
 
@@ -104,6 +134,39 @@ def number_option(
     return value
 
 
+def integer_option(
+    directive: Directive,
+    key: str,
+    default: int,
+    *,
+    minimum: int = 1,
+) -> int:
+    value = number_option(directive, key, float(default), minimum=float(minimum))
+    if value != int(value):
+        raise MarkupError(
+            f"directive '::: {directive.name}': {key} must be a whole number, "
+            f"got {value:g}"
+        )
+    return int(value)
+
+
+def colour_option(
+    directive: Directive,
+    key: str,
+    default: str | None = None,
+) -> Color | None:
+    raw = directive.options.get(key, default)
+    if raw is None:
+        return None
+    try:
+        return Color.parse(raw)
+    except Exception:
+        raise MarkupError(
+            f"directive '::: {directive.name}': {key} must be a colour, "
+            f"got {raw!r}"
+        ) from None
+
+
 def validate_directive(directive: Directive) -> list[str]:
     """Validate a directive, returning non-fatal warnings."""
     name = directive.name
@@ -121,19 +184,32 @@ def validate_directive(directive: Directive) -> list[str]:
 
     if name == "fade":
         number_option(directive, "duration", 0.6, minimum=0.0, exclusive_minimum=True)
-        raw_from = directive.options.get("from")
-        if raw_from is not None:
-            try:
-                Color.parse(raw_from)
-            except Exception:
-                raise MarkupError(
-                    f"directive '::: fade': from must be a colour, got {raw_from!r}"
-                ) from None
+        colour_option(directive, "from")
+        colour_option(directive, "to")
     elif name == "type":
         number_option(directive, "cps", 28.0, minimum=0.0, exclusive_minimum=True)
         number_option(directive, "linger", 3.0, minimum=1.0)
     elif name == "pause":
         number_option(directive, "duration", 0.8, minimum=0.0)
+    elif name == "pulse":
+        number_option(directive, "duration", 1.2, minimum=0.0, exclusive_minimum=True)
+        integer_option(directive, "beats", 1, minimum=1)
+        colour_option(directive, "colour")
+    elif name == "reveal":
+        number_option(directive, "duration", 0.9, minimum=0.0, exclusive_minimum=True)
+        mask = directive.options.get("mask")
+        if mask is not None:
+            if not mask:
+                raise MarkupError(
+                    "directive '::: reveal': mask must be at least one character"
+                )
+            if any(cell_len(character) != 1 for character in mask):
+                raise MarkupError(
+                    "directive '::: reveal': mask must contain single-cell characters"
+                )
+    elif name == "sweep":
+        number_option(directive, "duration", 0.9, minimum=0.0, exclusive_minimum=True)
+        colour_option(directive, "colour")
     return warnings
 
 

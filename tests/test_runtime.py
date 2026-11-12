@@ -179,6 +179,161 @@ def test_fade_frame_gap_matches_the_requested_fps_at_any_speed():
     assert clock.sleeps == pytest.approx([1 / 25] * 20, abs=1e-9)
 
 
+def test_fade_to_settles_on_the_requested_colour():
+    from rich.color import Color
+
+    output, _, _ = render(
+        "::: fade duration=0.2 from=blue to=red\nhello\n:::",
+        instant=False,
+    )
+
+    first = output.styled_frames[0]
+    final = output.styled_frames[-1]
+    assert first.style.color is not None
+    assert final.style.color is not None
+    assert first.style.color.get_truecolor() == Color.parse("blue").get_truecolor()
+    assert final.style.color.get_truecolor() == Color.parse("red").get_truecolor()
+
+
+def test_fade_to_applies_to_instant_output():
+    from rich.color import Color
+
+    output, _, _ = render("::: fade to=red\nhello\n:::", instant=True)
+
+    line = output.styled_lines[0]
+    assert line.style.color is not None
+    assert line.style.color.get_truecolor() == Color.parse("red").get_truecolor()
+
+
+def test_fade_to_preserves_inline_attributes():
+    from rich.color import Color
+
+    output, _, _ = render("::: fade to=red\n**hi** and `code`\n:::", instant=True)
+
+    line = output.styled_lines[0]
+    assert line.style.color is not None
+    assert line.style.color.get_truecolor() == Color.parse("red").get_truecolor()
+    assert any("bold" in str(span.style) for span in line.spans)
+
+
+def test_pulse_brightens_then_settles():
+    output, clock, _ = render(
+        "::: pulse duration=0.4 beats=1 colour=red\nhello\n:::",
+        instant=False,
+    )
+
+    assert output.frames[0] == "hello"
+    assert output.frames[-1] == "hello"
+    assert output.lines == ["hello"]
+    assert sum(clock.sleeps) == pytest.approx(0.4, abs=1e-6)
+
+    middle = output.styled_frames[len(output.styled_frames) // 2]
+    assert middle.spans
+    colour = middle.spans[0].style.color
+    assert colour is not None
+    # The body is a light grey; a pulse toward red drops the blue channel.
+    assert colour.get_truecolor().blue < 100
+
+
+def test_reveal_masks_text_then_locks_it_in():
+    output, clock, _ = render(
+        "::: reveal duration=0.2\nhello world\n:::",
+        instant=False,
+    )
+
+    assert output.frames[0] == "░░░░░ ░░░░░"
+    assert output.frames[-1] == "hello world"
+    assert output.lines == ["hello world"]
+    assert sum(clock.sleeps) == pytest.approx(0.2, abs=1e-6)
+
+
+def test_reveal_accepts_a_custom_mask():
+    output, _, _ = render(
+        "::: reveal duration=0.2 mask=*\nhello world\n:::",
+        instant=False,
+    )
+
+    assert output.frames[0] == "***** *****"
+
+
+def test_reveal_keeps_wide_characters_in_place():
+    from rich.cells import cell_len
+
+    output, _, _ = render(
+        "::: reveal duration=0.2\nab 中 cd\n:::",
+        instant=False,
+    )
+
+    assert "中" in output.frames[0]
+    assert cell_len(output.frames[0]) == cell_len(output.frames[-1])
+
+
+def test_sweep_moves_a_highlight_across_the_line():
+    output, clock, _ = render(
+        "::: sweep duration=0.4 colour=red\nhello world\n:::",
+        instant=False,
+    )
+
+    assert output.frames[-1] == "hello world"
+    assert output.lines == ["hello world"]
+    assert sum(clock.sleeps) == pytest.approx(0.4, abs=1e-6)
+
+    varying = [frame for frame in output.styled_frames if len(frame.spans) > 1]
+    assert varying
+    positions = {(frame.spans[0].start, frame.spans[0].end) for frame in varying}
+    assert len(positions) > 1
+
+
+def test_pulse_frame_gap_matches_the_requested_fps_at_any_speed():
+    _, clock, _ = render(
+        "::: pulse duration=0.4\nhello\n:::", instant=False, speed=0.5, fps=25
+    )
+
+    assert len(clock.sleeps) == 20
+    assert clock.sleeps == pytest.approx([1 / 25] * 20, abs=1e-9)
+
+
+@pytest.mark.parametrize("name", ["pulse", "reveal", "sweep"])
+def test_new_effects_are_static_when_instant(name):
+    output, clock, _ = render(f"::: {name}\nhello\n:::", instant=True)
+
+    assert output.frames == []
+    assert clock.sleeps == []
+    assert "hello" in output.lines
+
+
+@pytest.mark.parametrize("name", ["pulse", "reveal", "sweep"])
+def test_new_effects_are_static_in_mono(name):
+    from soul.theme import MONO
+
+    output, clock, _ = render(
+        f"::: {name}\nhello\n:::",
+        instant=False,
+        theme=MONO,
+        color=False,
+    )
+
+    assert output.frames == []
+    assert clock.sleeps == []
+    assert "hello" in output.lines
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "::: fade duration=0.2\nhello\n:::",
+        "::: pulse duration=0.2\nhello\n:::",
+        "::: reveal duration=0.2\nhello\n:::",
+        "::: sweep duration=0.2\nhello\n:::",
+    ],
+)
+def test_in_place_effects_never_erase_the_line(source):
+    output, _, _ = render(source, instant=False)
+
+    assert output.erasures
+    assert all(flag is False for flag in output.erasures)
+
+
 def test_cursor_is_hidden_while_animating_and_restored():
     output, _, _ = render("::: fade duration=0.1\nhello\n:::", instant=False)
 
@@ -191,6 +346,33 @@ def test_static_render_never_touches_the_cursor():
 
     assert output.cursor_events == []
     assert output.cursor_visible is True
+
+
+@pytest.mark.parametrize("name", ["fade", "pulse", "reveal", "sweep"])
+def test_mono_colour_effects_do_not_touch_the_cursor(name):
+    from soul.theme import MONO
+
+    output, _, _ = render(
+        f"::: {name}\nhello\n:::",
+        instant=False,
+        theme=MONO,
+        color=False,
+    )
+
+    assert output.cursor_events == []
+
+
+def test_type_still_hides_the_cursor_in_mono():
+    from soul.theme import MONO
+
+    output, _, _ = render(
+        "::: type\nhello\n:::",
+        instant=False,
+        theme=MONO,
+        color=False,
+    )
+
+    assert output.cursor_events == ["hide", "show"]
 
 
 def test_cursor_is_restored_when_playback_is_interrupted():

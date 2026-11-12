@@ -5,6 +5,7 @@ from __future__ import annotations
 from io import StringIO
 
 from rich.console import Console
+from rich.text import Text
 
 from soul.effects.base import RenderContext
 from soul.output import Capabilities
@@ -56,6 +57,9 @@ class RecordingOutput:
         )
         self.lines: list[str] = []
         self.frames: list[str] = []
+        self.styled_lines: list[Text] = []
+        self.styled_frames: list[Text] = []
+        self.erasures: list[bool] = []
         self._pending: str | None = None
         self.cursor_visible = True
         self.cursor_events: list[str] = []
@@ -69,9 +73,12 @@ class RecordingOutput:
             self.lines.append(self._pending)
             self._pending = None
         self.lines.append(text.plain)
+        self.styled_lines.append(text)
 
     def rewrite_line(self, text, *, erase: bool = True) -> None:  # type: ignore[no-untyped-def]
         self.frames.append(text.plain)
+        self.styled_frames.append(text)
+        self.erasures.append(erase)
         self._pending = text.plain
 
     def write_text(self, text) -> None:  # type: ignore[no-untyped-def]

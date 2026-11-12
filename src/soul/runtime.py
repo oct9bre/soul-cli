@@ -50,14 +50,17 @@ def _play_block(
     effect_type().play(lines, ctx, directive)
 
 
-_ANIMATING = frozenset({"fade", "type", "pause"})
+_ALWAYS_ANIMATING = frozenset({"type", "pause"})
+_COLOUR_ANIMATING = frozenset({"fade", "pulse", "reveal", "sweep"})
 
 
 def _will_animate(document: Document, ctx: RenderContext) -> bool:
     if ctx.instant:
         return False
+    colour = ctx.capabilities.color and ctx.theme.color
     return any(
-        directive.name in _ANIMATING
+        directive.name in _ALWAYS_ANIMATING
+        or (colour and directive.name in _COLOUR_ANIMATING)
         for block in document.blocks
         for directive in block.directives
     )

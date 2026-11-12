@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+- `fade` gains `to=`, so a line can crossfade from any colour to any other colour.
+  With no `to`, each span still settles on its own themed colour.
+- New `pulse` effect: the line breathes toward a highlight colour and settles.
+  Options: `duration`, `beats`, `colour`.
+- New `reveal` effect: a low-contrast mask resolves into the real words from left to
+  right. Options: `duration`, `mask`.
+- New `sweep` effect: one soft band of light crosses an already visible line.
+  Options: `duration`, `colour`.
+- Every in-place effect repaints without erasing the line; `reveal` keeps each cell
+  in place, including whitespace and wide characters. New effects fall back to
+  static text under `mono`, `NO_COLOR`, pipes, and `--instant`.
+
 ## 0.1.3
 
 - The typewriter appends each character instead of erasing and repainting the

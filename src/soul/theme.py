@@ -19,6 +19,7 @@ class Theme:
     bullet: str
     fade_from: str
     fade_to: str
+    highlight: str
     color: bool = True
 
     def rich_theme(self) -> RichTheme:
@@ -49,6 +50,7 @@ DARK = Theme(
     bullet="grey50",
     fade_from="#1c1c1c",
     fade_to="#d7d7d7",
+    highlight="#ffffff",
 )
 
 LIGHT = Theme(
@@ -62,6 +64,7 @@ LIGHT = Theme(
     bullet="#767676",
     fade_from="#e4e4e4",
     fade_to="#262626",
+    highlight="#000000",
 )
 
 MONO = Theme(
@@ -75,6 +78,7 @@ MONO = Theme(
     bullet="",
     fade_from="#808080",
     fade_to="#ffffff",
+    highlight="#ffffff",
     color=False,
 )
 

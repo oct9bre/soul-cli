@@ -18,7 +18,7 @@ standard input instead.
 
 Rendered text on stdout and diagnostics on stderr. In animated mode it uses terminal
 control sequences (cursor return, colour changes, and cursor hide/restore) on stdout
-to resolve fades in place and keep the cursor from blinking during playback. A
+to repaint effect lines in place and keep the cursor from blinking during playback. A
 typewriter line is only ever appended to; it is never erased or repainted. When
 stdout is not a terminal, those sequences are never emitted.
 

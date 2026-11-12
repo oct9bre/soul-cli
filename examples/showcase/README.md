@@ -1,8 +1,8 @@
 # Showcase
 
-Seven pieces that exercise every directive and every option: both argument
-syntaxes, named and hex colour origins, the slow and fast limits, the light
-theme, and the graceful-degradation paths.
+Eight pieces that exercise every directive and every option: both argument
+syntaxes, named and hex colours at both ends of a fade, the slow and fast limits,
+the light theme, the new colour effects, and the graceful-degradation paths.
 
 They are ordinary Markdown. If you paste one into a strict renderer the `:::`
 fences become literal text, but the prose still reads.
@@ -15,7 +15,7 @@ From the repository root:
 soul examples/showcase/01-the-cartographers-last-night.md
 ```
 
-All seven, back to back (about 90 seconds at normal speed):
+All eight, back to back (about 100 seconds at normal speed):
 
 ```bash
 for f in examples/showcase/0*.md; do soul "$f"; done
@@ -28,6 +28,8 @@ soul examples/showcase/05-lullaby.md --speed 4      # 34s becomes ~9s
 soul examples/showcase/06-daylight.md --theme light # required for this one
 soul examples/showcase/04-field-notes.md --width 40 # watch the wrapping
 soul examples/showcase/01-the-cartographers-last-night.md --fps 60
+soul examples/showcase/08-afterimage.md --speed 2          # the new effects, faster
+soul examples/showcase/08-afterimage.md --theme mono       # static fallback
 soul examples/showcase/02-spectrum.md --instant     # plain text comparison
 ```
 
@@ -42,6 +44,7 @@ soul examples/showcase/02-spectrum.md --instant     # plain text comparison
 | `05-lullaby.md` | the slow limit: `fade duration=4`, `duration=3`, `cps=6`, `linger=6`, `pause 4` | 34s |
 | `06-daylight.md` | a light terminal: `--theme light`, near-white `from=#f7f7f7` and `#eeeeee` | 8s |
 | `07-edge-cases.md` | graceful degradation: unknown directive, unknown option, default pause, default type, `pause 0`, `linger=1`, inline styles under the typewriter, hard break, long word, unclosed fence | 8s |
+| `08-afterimage.md` | the colour effects: `fade to=` named and hex, `pulse` default and `beats=2`, `reveal` default and `mask=+`, `sweep` default and a coloured band | 9s |
 
 `fade` animates one wrapped line at a time. A three-line paragraph with
 `duration=4` therefore takes twelve seconds — that is why the lullaby is long.
@@ -55,10 +58,21 @@ soul examples/showcase/02-spectrum.md --instant     # plain text comparison
 | `fade` | positional duration | `0.15` | `03` |
 | `fade` | `from=` hex | `#0b1020` `#3a0d0d` `#001a33` `#101010` `#1a1208` `#f7f7f7` `#eeeeee` | `01` `03` `05` `06` |
 | `fade` | `from=` name | 7 named colours | `02` |
+| `fade` | `to=` name | `grey70` | `08` |
+| `fade` | `to=` hex | `#3a3a3a` | `08` |
 | `type` | default `cps` (28) | — | `07` |
 | `type` | `cps=` | 6 – 90 | `01` `02` `03` `04` `05` `06` |
 | `type` | positional `cps` | `120` | `03` |
 | `type` | `linger=` | 1, 4, 5, 6 | `01` `02` `03` `04` `05` `07` |
+| `pulse` | default `duration` (1.2) and `beats` (1) | — | `08` |
+| `pulse` | `duration=` / `beats=` | `duration=1.0`, `beats=2` | `08` |
+| `pulse` | `colour=` | `cyan`, `orange1` | `08` |
+| `reveal` | default `duration` (0.9) and `mask` (`░`) | — | `08` |
+| `reveal` | `duration=` | `0.8` | `08` |
+| `reveal` | `mask=` | `+` | `08` |
+| `sweep` | default `duration` (0.9) and `colour` | — | `08` |
+| `sweep` | `duration=` | `1.0` | `08` |
+| `sweep` | `colour=` | `deep_sky_blue1` | `08` |
 | `pause` | default (0.8) | — | `07` |
 | `pause` | positional | 0, 1, 1.2, 4 | `01` `03` `05` `07` |
 | `pause` | `duration=` | 0.4, 0.6, 0.8 | `01` `03` `04` `06` |
@@ -82,7 +96,7 @@ soul examples/showcase/02-spectrum.md --instant     # plain text comparison
 
 ```
 soul: warning: unknown directive '::: sparkle'; rendering it as text
-soul: warning: directive '::: fade': unknown option 'glow' ignored (known: duration, from)
+soul: warning: directive '::: fade': unknown option 'glow' ignored (known: duration, from, to)
 ```
 
 Unknown directives render their words as a paragraph (including the literal
@@ -91,6 +105,6 @@ and the effect still runs. An unclosed fence is closed at end of file.
 
 ## Colour names
 
-`from=` accepts an ANSI colour name or a hex triple. The named palette is Rich's
-256-colour set, so use `orange1` rather than `orange`, and `deep_sky_blue1`
-rather than `navy`. When in doubt, use hex: `from=#001a33`.
+`from=`, `to=`, and `colour=` accept an ANSI colour name or a hex triple. The
+named palette is Rich's 256-colour set, so use `orange1` rather than `orange`, and
+`deep_sky_blue1` rather than `navy`. When in doubt, use hex: `from=#001a33`.

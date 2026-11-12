@@ -45,6 +45,47 @@ def test_bad_colour_is_rejected():
     with pytest.raises(MarkupError, match="must be a colour"):
         validate_directive(parse_directive("fade", " fade from=notacolour"))
 
+    with pytest.raises(MarkupError, match="must be a colour"):
+        validate_directive(parse_directive("fade", " fade to=notacolour"))
+
+    with pytest.raises(MarkupError, match="must be a colour"):
+        validate_directive(parse_directive("pulse", " pulse colour=notacolour"))
+
+    with pytest.raises(MarkupError, match="must be a colour"):
+        validate_directive(parse_directive("sweep", " sweep colour=notacolour"))
+
+
+def test_new_directives_accept_defaults_and_positional_durations():
+    for name in ("pulse", "reveal", "sweep"):
+        validate_directive(parse_directive(name, f" {name}"))
+        assert unknown_directive(f"::: {name}") is None
+
+    assert number_option(parse_directive("pulse", " pulse 2"), "duration", 1.2) == 2.0
+    assert number_option(parse_directive("reveal", " reveal 0.4"), "duration", 0.9) == 0.4
+    assert number_option(parse_directive("sweep", " sweep 0.3"), "duration", 0.9) == 0.3
+
+
+def test_pulse_beats_must_be_a_whole_number_at_least_one():
+    with pytest.raises(MarkupError, match="whole number"):
+        validate_directive(parse_directive("pulse", " pulse beats=1.5"))
+
+    with pytest.raises(MarkupError, match="at least"):
+        validate_directive(parse_directive("pulse", " pulse beats=0"))
+
+
+def test_reveal_mask_must_be_printable_single_cell_text():
+    with pytest.raises(MarkupError, match="at least one character"):
+        validate_directive(parse_directive("reveal", " reveal mask="))
+
+    with pytest.raises(MarkupError, match="single-cell"):
+        validate_directive(parse_directive("reveal", " reveal mask=中"))
+
+
+def test_fade_accepts_to_colour():
+    directive = parse_directive("fade", " fade from=blue to=red")
+    assert directive.options == {"from": "blue", "to": "red"}
+    assert validate_directive(directive) == []
+
 
 def test_positional_and_key_together_is_rejected():
     directive = parse_directive("pause", " pause 2 duration=3")

@@ -18,10 +18,11 @@ from soul.parse.directives import (
     KNOWN_DIRECTIVES,
     MarkupError,
     parse_directive,
+    parse_inline_tag,
     unknown_directive,
     validate_directive,
 )
-from soul.render.inline import inline_to_text
+from soul.render.inline import _INLINE_TAG_RE, inline_to_text
 from soul.sanitize import clean_source
 
 
@@ -192,6 +193,21 @@ def parse_markdown(source: str) -> Document:
                 index += 1
                 continue
             inline = tokens[index + 1] if index + 1 < len(tokens) else None
+            
+            # Check for inline tag wrapping the paragraph
+            paragraph_directives = list(active)
+            raw_content = getattr(inline, "content", "") if inline else ""
+            match = _INLINE_TAG_RE.match(raw_content.strip())
+            if match and match.group(1).lower() in KNOWN_DIRECTIVES:
+                tag_name = match.group(1).lower()
+                params = match.group(2) or ""
+                try:
+                    dir_obj = parse_inline_tag(tag_name, params)
+                    warnings.extend(validate_directive(dir_obj))
+                    paragraph_directives.append(dir_obj)
+                except Exception:
+                    pass
+
             text = inline_to_text(getattr(inline, "children", None))
             plain = text.plain.strip()
             if plain:
@@ -201,7 +217,7 @@ def parse_markdown(source: str) -> Document:
                         f"unknown directive '::: {name}'; rendering it as text"
                     )
                 blocks.append(
-                    _block("quote" if quote_depth else "paragraph", text, active)
+                    _block("quote" if quote_depth else "paragraph", text, paragraph_directives)
                 )
             index += 3
             continue
