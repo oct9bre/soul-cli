@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from io import StringIO
 
+import pytest
 from rich.console import Console
 
 from soul.output import Capabilities, TerminalOutput, detect_capabilities
@@ -150,3 +151,17 @@ def test_cursor_control_is_never_emitted_off_a_tty():
     output.show_cursor()
 
     assert stream.value == ""
+
+
+def test_console_broken_pipe_is_raised_not_exited():
+    from soul.output import SoulConsole
+
+    console = SoulConsole(file=StringIO())
+
+    def fail() -> None:
+        raise BrokenPipeError
+
+    console._write_buffer = fail  # type: ignore[method-assign]
+    with pytest.raises(BrokenPipeError):
+        console._check_buffer()
+    assert console.quiet

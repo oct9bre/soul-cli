@@ -7,8 +7,10 @@ from typing import Any, Literal
 
 from rich.text import Text
 
+from soul.story import Stage
+
 BlockKind = Literal[
-    "heading", "paragraph", "list", "quote", "code", "rule", "empty"
+    "heading", "paragraph", "list", "quote", "code", "rule", "empty", "title", "author"
 ]
 
 
@@ -30,8 +32,9 @@ class Block:
     directives: tuple[Directive, ...] = ()
     level: int = 0
     ordered: bool = False
-    items: tuple["Block", ...] = ()
+    items: tuple[Block, ...] = ()
     lang: str = ""
+    speaker: str = ""
 
 
 @dataclass(frozen=True)
@@ -41,3 +44,4 @@ class Document:
     blocks: tuple[Block, ...] = ()
     meta: dict[str, Any] = field(default_factory=dict)
     warnings: tuple[str, ...] = ()
+    stage: Stage = field(default_factory=Stage)

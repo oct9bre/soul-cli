@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.3.0
+
+- Story grammar: front matter with `story: true` turns on a narrative layer over
+  ordinary Markdown. `title`, `author`, `theme`, and `tempo` stage the document
+  in front matter; `#`/`##` become chapter and scene cards, `---` a held scene
+  break, and `**Name:** ...` a spoken line with its own voice. Command-line
+  `--theme` and `--speed` override front matter. See `docs/story.md`.
+- New `glitch` effect: characters scramble and flicker before snapping into
+  focus. Options: `duration`, `intensity`, `chars` (single-cell characters, may
+  not be empty).
+- New `erode` effect: a line holds, then dissolves into dust without changing
+  width. Options: `duration`, `hold`, `grain`.
+- New `echo` effect: a line returns after itself as fainter copies. Options:
+  `times`, `gap`, `decay`.
+- New `blink` effect: visible silence, a mark breathing on an empty line then
+  clearing. Options: `duration`, `interval`, `mark`.
+- New `untype` effect: a typed line is retracted from the end, leaving a mark.
+  Options: `hold`, `cps`, `leave`.
+- New `strike` effect: a line is drawn through left to right after it appears.
+  Options: `hold`, `duration`.
+- New `assemble` effect: characters surface in scattered order from grain.
+  Options: `duration`, `seed`, `grain`.
+- New `flash` effect: hard reverse-video flashes before settling. Options:
+  `times`, `interval`.
+- New `falter` effect: an uneven typewriter with seeded hesitations. Options:
+  `cps`, `hesitation`, `seed`.
+- New showcase `examples/showcase/09-gestures.md` exercises the new effects;
+  `docs/directives.md` documents every option and fallback.
+- New story examples: `examples/service-log-lift-4.md`,
+  `examples/balcony-minutes.md`, `examples/signal-timing.md`, and
+  `examples/she-called-on-tuesday.md` — four short pieces across different
+  forms; together they exercise every directive.
+- Default rule: while animating, every text block without a content directive
+  types itself in with the `type` effect (`cps=28`, `linger=3`) instead of
+  popping into place. Headings, lists, quotes, and code blocks are included;
+  directives and story stage cards remain the override.
+
 ## 0.2.0
 
 - `fade` gains `to=`, so a line can crossfade from any colour to any other colour.

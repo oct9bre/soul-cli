@@ -9,11 +9,26 @@ testable.
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping, Protocol, TextIO
+from typing import Protocol, TextIO
 
 from rich.console import Console
 from rich.text import Text
+
+
+class SoulConsole(Console):
+    """A Console that lets the CLI decide what a broken pipe means.
+
+    Rich's default `on_broken_pipe` exits with status 1 from inside
+    `Console.print`, bypassing the command's own interrupt/pipe handling. Soul
+    treats a closed pipe as a successful early exit, so surface the error and
+    let the CLI silence stdout and exit 0.
+    """
+
+    def on_broken_pipe(self) -> None:
+        self.quiet = True
+        raise BrokenPipeError
 
 
 @dataclass(frozen=True)

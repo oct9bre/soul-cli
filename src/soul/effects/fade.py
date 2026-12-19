@@ -93,7 +93,6 @@ class FadeEffect:
         duration: float,
         to: Color | None,
     ) -> None:
-        raw_from = directive.options.get("from", ctx.theme.fade_from)
         start = colour_option(directive, "from", ctx.theme.fade_from)
         assert start is not None
         frames, step_delay = frame_plan(duration, ctx.speed, ctx.fps)

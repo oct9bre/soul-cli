@@ -34,3 +34,7 @@ Except the dust, which has been falling toward the floor for years.
 ::: sweep duration=1.0 colour=deep_sky_blue1
 and the light, which has not decided where to land
 :::
+
+::: glitch duration=0.8 intensity=0.3 chars=*^?
+The signal remembers its own shape.
+:::

@@ -11,7 +11,23 @@ from rich.color import Color
 
 from soul.document import Directive
 
-KNOWN_DIRECTIVES = ("fade", "type", "pause", "pulse", "reveal", "sweep")
+KNOWN_DIRECTIVES = (
+    "fade",
+    "type",
+    "pause",
+    "pulse",
+    "reveal",
+    "sweep",
+    "glitch",
+    "erode",
+    "echo",
+    "blink",
+    "untype",
+    "strike",
+    "assemble",
+    "flash",
+    "falter",
+)
 
 _INLINE_TAG_RE = re.compile(r"\[([a-zA-Z][\w-]*)(?::([^\]]+))?\](.*?)\[/\1\]", re.DOTALL)
 INLINE_TAG_RE = _INLINE_TAG_RE
@@ -22,6 +38,15 @@ _ALLOWED_OPTIONS = {
     "pulse": {"duration", "beats", "colour"},
     "reveal": {"duration", "mask"},
     "sweep": {"duration", "colour"},
+    "glitch": {"duration", "intensity", "chars"},
+    "erode": {"duration", "hold", "grain"},
+    "echo": {"times", "gap", "decay"},
+    "blink": {"duration", "interval", "mark"},
+    "untype": {"hold", "cps", "leave"},
+    "strike": {"hold", "duration"},
+    "assemble": {"duration", "seed", "grain"},
+    "flash": {"times", "interval"},
+    "falter": {"cps", "hesitation", "seed"},
 }
 
 _UNKNOWN_INLINE = re.compile(r"^ {0,3}:{3,}\s*([A-Za-z][\w-]*)")
@@ -210,7 +235,75 @@ def validate_directive(directive: Directive) -> list[str]:
     elif name == "sweep":
         number_option(directive, "duration", 0.9, minimum=0.0, exclusive_minimum=True)
         colour_option(directive, "colour")
+    elif name == "glitch":
+        number_option(directive, "duration", 0.8, minimum=0.0, exclusive_minimum=True)
+        number_option(directive, "intensity", 0.3, minimum=0.01)
+        _validate_grain(directive, "chars")
+    elif name == "erode":
+        number_option(directive, "duration", 1.2, minimum=0.0, exclusive_minimum=True)
+        number_option(directive, "hold", 0.5, minimum=0.0)
+        _validate_grain(directive, "grain")
+    elif name == "echo":
+        if integer_option(directive, "times", 2, minimum=1) > 12:
+            raise MarkupError("directive '::: echo': times must be at most 12")
+        number_option(directive, "gap", 0.25, minimum=0.0)
+        decay = number_option(directive, "decay", 0.5, minimum=0.0)
+        if decay > 1.0:
+            raise MarkupError(
+                "directive '::: echo': decay must be between 0 and 1, "
+                f"got {directive.options.get('decay')!r}"
+            )
+    elif name == "blink":
+        number_option(directive, "duration", 1.0, minimum=0.0, exclusive_minimum=True)
+        number_option(directive, "interval", 0.4, minimum=0.05)
+        mark = directive.options.get("mark")
+        if mark is not None:
+            if not mark:
+                raise MarkupError(
+                    "directive '::: blink': mark must be at least one character"
+                )
+            if any(cell_len(character) != 1 for character in mark):
+                raise MarkupError(
+                    "directive '::: blink': mark must contain single-cell characters"
+                )
+    elif name == "untype":
+        number_option(directive, "hold", 0.8, minimum=0.0)
+        number_option(directive, "cps", 28.0, minimum=0.0, exclusive_minimum=True)
+        leave = directive.options.get("leave")
+        if leave is not None and any(cell_len(character) != 1 for character in leave):
+            raise MarkupError(
+                "directive '::: untype': leave must contain single-cell characters"
+            )
+    elif name == "strike":
+        number_option(directive, "hold", 0.6, minimum=0.0)
+        number_option(directive, "duration", 0.8, minimum=0.0, exclusive_minimum=True)
+    elif name == "assemble":
+        number_option(directive, "duration", 1.0, minimum=0.0, exclusive_minimum=True)
+        integer_option(directive, "seed", 0, minimum=0)
+        _validate_grain(directive, "grain")
+    elif name == "flash":
+        if integer_option(directive, "times", 1, minimum=1) > 12:
+            raise MarkupError("directive '::: flash': times must be at most 12")
+        number_option(directive, "interval", 0.16, minimum=0.01)
+    elif name == "falter":
+        number_option(directive, "cps", 14.0, minimum=0.0, exclusive_minimum=True)
+        number_option(directive, "hesitation", 3.0, minimum=1.0)
+        integer_option(directive, "seed", 0, minimum=0)
     return warnings
+
+
+def _validate_grain(directive: Directive, key: str) -> None:
+    grain = directive.options.get(key)
+    if grain is None:
+        return
+    if not grain:
+        raise MarkupError(
+            f"directive '::: {directive.name}': {key} must be at least one character"
+        )
+    if any(cell_len(character) != 1 for character in grain):
+        raise MarkupError(
+            f"directive '::: {directive.name}': {key} must contain single-cell characters"
+        )
 
 
 def unknown_directive(text: str) -> str | None:

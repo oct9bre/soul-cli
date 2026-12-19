@@ -1,8 +1,9 @@
 # Showcase
 
-Eight pieces that exercise every directive and every option: both argument
+Nine pieces that exercise every directive and every option: both argument
 syntaxes, named and hex colours at both ends of a fade, the slow and fast limits,
-the light theme, the new colour effects, and the graceful-degradation paths.
+the light theme, the colour effects, the departure and gesture effects, and the
+graceful-degradation paths.
 
 They are ordinary Markdown. If you paste one into a strict renderer the `:::`
 fences become literal text, but the prose still reads.
@@ -15,7 +16,7 @@ From the repository root:
 soul examples/showcase/01-the-cartographers-last-night.md
 ```
 
-All eight, back to back (about 100 seconds at normal speed):
+All nine, back to back (about 110 seconds at normal speed):
 
 ```bash
 for f in examples/showcase/0*.md; do soul "$f"; done
@@ -28,8 +29,9 @@ soul examples/showcase/05-lullaby.md --speed 4      # 34s becomes ~9s
 soul examples/showcase/06-daylight.md --theme light # required for this one
 soul examples/showcase/04-field-notes.md --width 40 # watch the wrapping
 soul examples/showcase/01-the-cartographers-last-night.md --fps 60
-soul examples/showcase/08-afterimage.md --speed 2          # the new effects, faster
+soul examples/showcase/08-afterimage.md --speed 2          # the colour effects, faster
 soul examples/showcase/08-afterimage.md --theme mono       # static fallback
+soul examples/showcase/09-gestures.md --speed 2            # the gesture effects, faster
 soul examples/showcase/02-spectrum.md --instant     # plain text comparison
 ```
 
@@ -44,7 +46,8 @@ soul examples/showcase/02-spectrum.md --instant     # plain text comparison
 | `05-lullaby.md` | the slow limit: `fade duration=4`, `duration=3`, `cps=6`, `linger=6`, `pause 4` | 34s |
 | `06-daylight.md` | a light terminal: `--theme light`, near-white `from=#f7f7f7` and `#eeeeee` | 8s |
 | `07-edge-cases.md` | graceful degradation: unknown directive, unknown option, default pause, default type, `pause 0`, `linger=1`, inline styles under the typewriter, hard break, long word, unclosed fence | 8s |
-| `08-afterimage.md` | the colour effects: `fade to=` named and hex, `pulse` default and `beats=2`, `reveal` default and `mask=+`, `sweep` default and a coloured band | 9s |
+| `08-afterimage.md` | the colour effects: `fade to=` named and hex, `pulse` default and `beats=2`, `reveal` default and `mask=+`, `sweep` default and a coloured band, `glitch` with `chars=` | 10s |
+| `09-gestures.md` | the gesture effects: `erode` with `hold` and `grain`, `echo` with `times`/`gap`/`decay`, `blink` with `interval`/`mark`, `untype` with `cps`/`leave`, `strike`, `assemble` with `seed`, `flash`, and `falter` with `seed` | 10s |
 
 `fade` animates one wrapped line at a time. A three-line paragraph with
 `duration=4` therefore takes twelve seconds — that is why the lullaby is long.
@@ -73,6 +76,15 @@ soul examples/showcase/02-spectrum.md --instant     # plain text comparison
 | `sweep` | default `duration` (0.9) and `colour` | — | `08` |
 | `sweep` | `duration=` | `1.0` | `08` |
 | `sweep` | `colour=` | `deep_sky_blue1` | `08` |
+| `glitch` | `duration=` / `intensity=` / `chars=` | `0.8`, `0.3`, `*^?` | `08` |
+| `erode` | `duration=` / `hold=` / `grain=` | `1.2`, `0.4`, `·` | `09` |
+| `echo` | `times=` / `gap=` / `decay=` | `2`, `0.3`, `0.5` | `09` |
+| `blink` | `duration=` / `interval=` / `mark=` | `0.8`, `0.4`, `▌` | `09` |
+| `untype` | `hold=` / `cps=` / `leave=` | `0.6`, `32`, `…` | `09` |
+| `strike` | `hold=` / `duration=` | `0.4`, `0.8` | `09` |
+| `assemble` | `duration=` / `seed=` / `grain=` | `1.0`, `7`, `·` | `09` |
+| `flash` | `times=` / `interval=` | `1`, `0.16` | `09` |
+| `falter` | `cps=` / `hesitation=` / `seed=` | `14`, `3`, `3` | `09` |
 | `pause` | default (0.8) | — | `07` |
 | `pause` | positional | 0, 1, 1.2, 4 | `01` `03` `05` `07` |
 | `pause` | `duration=` | 0.4, 0.6, 0.8 | `01` `03` `04` `06` |

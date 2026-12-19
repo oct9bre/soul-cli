@@ -332,6 +332,23 @@ These become render nodes. Unknown directives render as ordinary text.
 
 ---
 
+# Story Grammar
+
+A story declares itself with front matter: `story: true`, and optionally
+`title`, `author`, `theme`, and `tempo`. Once declared, Soul does not add a new
+syntax; it gives narrative meaning to the structures Markdown already has:
+
+- `#` and `##` become chapter and scene cards, centred and faded in
+- `---` becomes a scene break held in silence around a small ornament
+- `**Name:** ...` becomes a spoken line with its own voice and a breath before it
+- `title` and `author` become a title card
+
+Directives remain the override layer: a chapter heading wrapped in `::: type` is
+typed instead of faded. Every other text block types in by default, so nothing
+pops into place. The full reference lives in `docs/story.md`.
+
+---
+
 # Animation Engine
 
 Animations should be time-based.

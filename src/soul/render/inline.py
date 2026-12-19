@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import re
-from typing import Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 from rich.text import Text
+
+from soul.parse.directives import INLINE_TAG_RE as _INLINE_TAG_RE
 from soul.parse.directives import (
     KNOWN_DIRECTIVES,
     parse_inline_tag,
     validate_directive,
-    INLINE_TAG_RE as _INLINE_TAG_RE,
 )
 
 _STYLE_BY_TOKEN = {
@@ -18,8 +18,6 @@ _STYLE_BY_TOKEN = {
     "strong_open": "soul.strong",
     "link_open": "soul.link",
 }
-
-_INLINE_TAG_RE = re.compile(r"\[([a-zA-Z][\w-]*)(?::([^\]]+))?\](.*?)\[/\1\]", re.DOTALL)
 
 
 def _pop_style(stack: list[str], style: str) -> None:
@@ -51,15 +49,16 @@ def _append_parsed_text(target_text: Text, content: str, styles: Sequence[str]) 
         tag_name = match.group(1)
         params = match.group(2) or ""
         inner_content = match.group(3)
-        
-        # If it's a known directive, we can parse/validate or attach metadata/style
+
+        # If it's a known directive, validate its options. The text is still
+        # rendered here; block-level tags were expanded before parsing.
         if tag_name in KNOWN_DIRECTIVES:
             try:
                 directive = parse_inline_tag(tag_name, params)
                 validate_directive(directive)
             except Exception:
                 pass
-        
+
         # Render the inner text with a custom style tag or meta if needed,
         # or treat inner content as styled text with active effect metadata
         _append(target_text, inner_content, [*styles, f"soul.{tag_name}"])

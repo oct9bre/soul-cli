@@ -1,3 +1,3 @@
 """Soul — a terminal reader that gives Markdown pacing and atmosphere."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

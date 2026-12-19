@@ -12,7 +12,7 @@ from rich.console import Console
 
 from soul import __version__
 from soul.effects.base import RealClock, RenderContext
-from soul.output import TerminalOutput, detect_capabilities
+from soul.output import SoulConsole, TerminalOutput, detect_capabilities
 from soul.parse import MarkupError, parse_markdown
 from soul.runtime import play
 from soul.theme import THEMES, get_theme
@@ -56,19 +56,21 @@ def main(
         "--instant/--animate",
         help="Force static output, or force animation even when piped.",
     ),
-    theme: str = typer.Option(
-        "dark",
+    theme: str | None = typer.Option(
+        None,
         "--theme",
         "-t",
-        help="Colour theme: dark, light, or mono.",
+        help="Colour theme: dark, light, or mono. Defaults to the story's "
+        "front-matter theme, or dark.",
     ),
-    speed: float = typer.Option(
-        1.0,
+    speed: float | None = typer.Option(
+        None,
         "--speed",
         "-s",
         min=0.1,
         max=20.0,
-        help="Playback multiplier; 2.0 is twice as fast.",
+        help="Playback multiplier; 2.0 is twice as fast. Defaults to the "
+        "story's tempo, or 1.0.",
     ),
     fps: int = typer.Option(
         30,
@@ -83,7 +85,7 @@ def main(
         "-w",
         min=20,
         max=500,
-        help="Wrap width override.",
+        help="Wrap width override. Defaults to the detected terminal width.",
     ),
     version: bool = typer.Option(
         False,
@@ -97,15 +99,16 @@ def main(
     # soft_wrap keeps error messages intact when stderr is captured or piped.
     error_console = Console(stderr=True, highlight=False, soft_wrap=True)
 
-    try:
-        selected_theme = get_theme(theme)
-    except KeyError:
-        error_console.print(
-            f"soul: error: unknown theme '{theme}'; "
-            f"choose from {', '.join(sorted(THEMES))}",
-            style="red",
-        )
-        raise typer.Exit(2) from None
+    if theme is not None:
+        try:
+            get_theme(theme)
+        except KeyError:
+            error_console.print(
+                f"soul: error: unknown theme '{theme}'; "
+                f"choose from {', '.join(sorted(THEMES))}",
+                style="red",
+            )
+            raise typer.Exit(2) from None
 
     path = Path(file)
     try:
@@ -136,13 +139,21 @@ def main(
     for warning in document.warnings:
         error_console.print(f"soul: warning: {warning}", style="yellow")
 
+    # The command line wins over front matter; front matter wins over defaults.
+    selected_theme = get_theme(theme or document.stage.theme or "dark")
+    resolved_speed = (
+        speed
+        if speed is not None
+        else (document.stage.tempo if document.stage.tempo is not None else 1.0)
+    )
+
     is_tty = sys.stdout.isatty()
     env_allows_color = (
         "NO_COLOR" not in os.environ and os.environ.get("TERM", "") != "dumb"
     )
     color = is_tty and env_allows_color and selected_theme.color
 
-    console = Console(
+    console = SoulConsole(
         theme=selected_theme.rich_theme(),
         width=width,
         no_color=not color,
@@ -168,7 +179,7 @@ def main(
         theme=selected_theme,
         clock=RealClock(),
         instant=capabilities.instant,
-        speed=speed,
+        speed=resolved_speed,
         fps=fps,
         warn=lambda message: error_console.print(
             f"soul: warning: {message}", style="yellow"

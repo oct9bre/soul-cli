@@ -13,7 +13,7 @@ cat letter.md | soul -
 | --- | --- | --- |
 | `--instant` / `--animate` | auto | Force static output, or force animation even when piped |
 | `-t, --theme [dark\|light\|mono]` | `dark` | Colour palette and fade origin |
-| `-s, --speed FLOAT` | `1.0` | Playback multiplier; `2.0` is twice as fast. Slowing playback adds frames, so the fade stays smooth |
+| `-s, --speed FLOAT` | `1.0` (or front-matter `tempo`) | Playback multiplier; `2.0` is twice as fast. Slowing playback adds frames, so the fade stays smooth |
 | `--fps INTEGER` | `30` | Animation frame rate |
 | `-w, --width INTEGER` | detected | Wrap width override |
 | `--version` | — | Print the version and exit |
@@ -25,6 +25,12 @@ cat letter.md | soul -
 at `--speed 0.25` runs four times longer but still updates at `--fps`, so slowing
 playback adds frames rather than making the animation step.
 
+## Story defaults
+
+A story can set `theme` and `tempo` in its front matter (see
+[story.md](story.md)). When the command line supplies `--theme` or `--speed`, the
+command line wins. An unknown theme in front matter is a warning, not an error.
+
 ## Streams
 
 - Rendered document lines go to **stdout**.
@@ -35,7 +41,7 @@ playback adds frames rather than making the animation step.
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Success, including unknown-directive warnings |
+| `0` | Success, including unknown-directive warnings and a closed output pipe |
 | `1` | Runtime error: missing, unreadable, or undecodable file; invalid markup |
 | `2` | Usage error: unknown option, missing argument, out-of-range value |
 | `130` | Interrupted with `Ctrl-C` |

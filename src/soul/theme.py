@@ -20,6 +20,10 @@ class Theme:
     fade_from: str
     fade_to: str
     highlight: str
+    title: str = ""
+    author: str = ""
+    scene: str = ""
+    speaker: str = ""
     color: bool = True
 
     def rich_theme(self) -> RichTheme:
@@ -35,6 +39,10 @@ class Theme:
                 "soul.strong": "bold",
                 "soul.em": "italic",
                 "soul.link": "underline",
+                "soul.title": self.title or self.heading,
+                "soul.author": self.author or self.quote,
+                "soul.scene": self.scene or self.heading,
+                "soul.speaker": self.speaker or self.heading,
             }
         )
 
@@ -51,6 +59,10 @@ DARK = Theme(
     fade_from="#1c1c1c",
     fade_to="#d7d7d7",
     highlight="#ffffff",
+    title="bold #ffffff",
+    author="italic grey62",
+    scene="bold #87afd7",
+    speaker="bold #ffd787",
 )
 
 LIGHT = Theme(
@@ -65,6 +77,10 @@ LIGHT = Theme(
     fade_from="#e4e4e4",
     fade_to="#262626",
     highlight="#000000",
+    title="bold #000000",
+    author="italic #585858",
+    scene="bold #005f87",
+    speaker="bold #af5f00",
 )
 
 MONO = Theme(
@@ -79,6 +95,10 @@ MONO = Theme(
     fade_from="#808080",
     fade_to="#ffffff",
     highlight="#ffffff",
+    title="bold",
+    author="italic",
+    scene="bold",
+    speaker="bold",
     color=False,
 )
 

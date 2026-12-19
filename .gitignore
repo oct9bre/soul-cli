@@ -9,6 +9,7 @@ venv/
 .idea/
 .ash
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 dist/

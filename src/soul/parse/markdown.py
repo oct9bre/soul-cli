@@ -6,6 +6,7 @@ block model and extracts the directive fences it understands.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from markdown_it import MarkdownIt
@@ -14,6 +15,7 @@ from mdit_py_plugins.front_matter import front_matter_plugin
 from rich.text import Text
 
 from soul.document import Block, Directive, Document
+from soul.parse.directives import INLINE_TAG_RE as _INLINE_TAG_RE
 from soul.parse.directives import (
     KNOWN_DIRECTIVES,
     MarkupError,
@@ -22,8 +24,107 @@ from soul.parse.directives import (
     unknown_directive,
     validate_directive,
 )
-from soul.render.inline import _INLINE_TAG_RE, inline_to_text
+from soul.render.inline import inline_to_text
 from soul.sanitize import clean_source
+from soul.story import Stage, parse_stage
+
+# A spoken line: a paragraph opening with `**Name:** text`.
+_SPEAKER_RE = re.compile(r"^\*\*([^*\n]{1,48}?):\*\*\s+\S")
+_INLINE_OPEN_RE = re.compile(r"^ {0,3}\[([A-Za-z][\w-]*)(?::([^\]]*))?\](.*)$")
+_INLINE_NAMES = frozenset(KNOWN_DIRECTIVES)
+
+
+def _is_fence(line: str) -> bool:
+    stripped = line.lstrip()
+    return stripped.startswith(("```", "~~~"))
+
+
+def _inline_closing(name: str) -> re.Pattern[str]:
+    return re.compile(r"\[/" + re.escape(name) + r"\]", re.IGNORECASE)
+
+
+def _inline_options(params: str) -> str:
+    """Turn `a=1;b=2` into the whitespace options a container fence expects."""
+    return " ".join(part.strip() for part in params.split(";") if part.strip())
+
+
+def expand_inline_tags(source: str) -> str:
+    """Convert block-level `[effect:options]...[/effect]` tags to fenced divs.
+
+    Markdown can only wrap block constructs (lists, quotes, code, rules) with
+    container fences, so a tag that starts a line is expanded before parsing.
+    Tags left inside a paragraph are still handled as inline spans later.
+    """
+    lines = source.splitlines()
+    output: list[str] = []
+    in_fence = False
+    active: str | None = None
+    closing: re.Pattern[str] | None = None
+
+    for line in lines:
+        if active is not None:
+            if not in_fence and _is_fence(line):
+                in_fence = True
+                output.append(line)
+                continue
+            if in_fence:
+                output.append(line)
+                if _is_fence(line):
+                    in_fence = False
+                continue
+            assert closing is not None
+            match = closing.search(line)
+            if match is None:
+                output.append(line)
+                continue
+            before = line[: match.start()].rstrip()
+            after = line[match.end() :].strip()
+            if before:
+                output.append(before)
+            output.append(":::")
+            active = None
+            closing = None
+            if after:
+                output.append(after)
+            continue
+
+        if _is_fence(line):
+            in_fence = not in_fence
+            output.append(line)
+            continue
+        if in_fence:
+            output.append(line)
+            continue
+
+        match = _INLINE_OPEN_RE.match(line)
+        if match and match.group(1).lower() in _INLINE_NAMES:
+            name = match.group(1).lower()
+            options = _inline_options(match.group(2) or "")
+            output.append(f"::: {name}" + (f" {options}" if options else ""))
+            rest = match.group(3)
+            closing = _inline_closing(name)
+            close_match = closing.search(rest)
+            if close_match is None:
+                if rest.strip():
+                    output.append(rest)
+                active = name
+            else:
+                before = rest[: close_match.start()].strip()
+                after = rest[close_match.end() :].strip()
+                if before:
+                    output.append(before)
+                output.append(":::")
+                closing = None
+                if after:
+                    output.append(after)
+            continue
+
+        output.append(line)
+
+    if active is not None:
+        output.append(":::")
+
+    return "\n".join(output)
 
 
 def _build_parser() -> MarkdownIt:
@@ -56,7 +157,7 @@ class _ListBuilder:
                 self.items.append(self.current)
             self.current = None
 
-    def absorb(self, other: "_ListBuilder") -> None:
+    def absorb(self, other: _ListBuilder) -> None:
         self.items.extend(other.items)
 
 
@@ -81,7 +182,7 @@ def _line_of(token: object) -> int | None:
 
 
 def parse_markdown(source: str) -> Document:
-    tokens = _build_parser().parse(clean_source(source))
+    tokens = _build_parser().parse(expand_inline_tags(clean_source(source)))
     blocks: list[Block] = []
     warnings: list[str] = []
     active: list[Directive] = []
@@ -89,6 +190,7 @@ def parse_markdown(source: str) -> Document:
     quote_depth = 0
     list_stack: list[_ListBuilder] = []
     meta: dict[str, object] = {}
+    stage = Stage()
 
     index = 0
     while index < len(tokens):
@@ -97,6 +199,8 @@ def parse_markdown(source: str) -> Document:
 
         if kind == "front_matter":
             meta["raw"] = token.content
+            stage, stage_warnings = parse_stage(token.content)
+            warnings.extend(stage_warnings)
             index += 1
             continue
 
@@ -197,7 +301,8 @@ def parse_markdown(source: str) -> Document:
             # Check for inline tag wrapping the paragraph
             paragraph_directives = list(active)
             raw_content = getattr(inline, "content", "") if inline else ""
-            match = _INLINE_TAG_RE.match(raw_content.strip())
+            stripped_content = raw_content.strip()
+            match = _INLINE_TAG_RE.match(stripped_content)
             if match and match.group(1).lower() in KNOWN_DIRECTIVES:
                 tag_name = match.group(1).lower()
                 params = match.group(2) or ""
@@ -208,6 +313,12 @@ def parse_markdown(source: str) -> Document:
                 except Exception:
                     pass
 
+            speaker = ""
+            if stage.story:
+                speaker_match = _SPEAKER_RE.match(stripped_content)
+                if speaker_match:
+                    speaker = speaker_match.group(1).strip()
+
             text = inline_to_text(getattr(inline, "children", None))
             plain = text.plain.strip()
             if plain:
@@ -217,7 +328,12 @@ def parse_markdown(source: str) -> Document:
                         f"unknown directive '::: {name}'; rendering it as text"
                     )
                 blocks.append(
-                    _block("quote" if quote_depth else "paragraph", text, paragraph_directives)
+                    _block(
+                        "quote" if quote_depth else "paragraph",
+                        text,
+                        paragraph_directives,
+                        speaker=speaker,
+                    )
                 )
             index += 3
             continue
@@ -250,4 +366,17 @@ def parse_markdown(source: str) -> Document:
 
         index += 1
 
-    return Document(blocks=tuple(blocks), meta=meta, warnings=tuple(warnings))
+    if stage.story:
+        stage_marks: list[Block] = []
+        if stage.title:
+            stage_marks.append(Block(kind="title", text=Text(stage.title)))
+        if stage.author:
+            stage_marks.append(Block(kind="author", text=Text(stage.author)))
+        blocks = stage_marks + blocks
+
+    return Document(
+        blocks=tuple(blocks),
+        meta=meta,
+        warnings=tuple(warnings),
+        stage=stage,
+    )

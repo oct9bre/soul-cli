@@ -8,7 +8,7 @@ lines. They either blend the existing styles toward a colour (`fade`, `pulse`,
 from __future__ import annotations
 
 import math
-from typing import Sequence
+from collections.abc import Sequence
 
 from rich.color import Color, ColorTriplet
 from rich.console import Console
@@ -123,7 +123,7 @@ def tint_line(
         amounts = [float(value) for value in amount]
     tinted = [
         tint_style(style, ctx, peak, min(1.0, max(0.0, value)))
-        for style, value in zip(styles, amounts)
+        for style, value in zip(styles, amounts, strict=False)
     ]
     return styled_text(line.plain, tinted)
 

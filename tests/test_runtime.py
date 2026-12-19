@@ -33,6 +33,80 @@ def test_fade_speed_scales_total_time():
     assert sum(clock.sleeps) == pytest.approx(0.5, abs=1e-6)
 
 
+def test_plain_paragraph_types_itself_in_by_default():
+    output, clock, _ = render("hello\n", instant=False)
+
+    assert output.frames == ["h", "he", "hel", "hell", "hello"]
+    assert output.lines == ["hello"]
+    assert clock.sleeps == pytest.approx([1 / 28] * 5)
+    assert output.cursor_events == ["hide", "show"]
+
+
+def test_default_typewriter_uses_the_same_punctuation_pauses_as_type():
+    output, clock, _ = render("ab.\n", instant=False)
+
+    assert output.frames == ["a", "ab", "ab."]
+    assert clock.sleeps == pytest.approx([1 / 28, 1 / 28, 3 / 28])
+
+
+def test_plain_paragraph_stays_static_when_instant():
+    output, clock, _ = render("hello\n", instant=True)
+
+    assert output.frames == []
+    assert clock.sleeps == []
+    assert output.lines == ["hello"]
+
+
+def test_plain_paragraph_types_without_colour():
+    from soul.theme import MONO
+
+    output, clock, _ = render(
+        "hello\n", instant=False, theme=MONO, color=False
+    )
+
+    assert output.frames == ["h", "he", "hel", "hell", "hello"]
+    assert clock.sleeps == pytest.approx([1 / 28] * 5)
+    assert output.cursor_events == ["hide", "show"]
+
+
+def test_explicit_directive_overrides_default_typewriter():
+    output, _, _ = render(
+        "::: reveal duration=0.2\nhello\n:::", instant=False
+    )
+
+    assert output.frames[0] == "░░░░░"
+    assert "h" not in output.frames
+
+
+@pytest.mark.parametrize(
+    ("source", "first"),
+    [
+        ("# Head\n", "H"),
+        ("- one\n", "•"),
+        ("> quote\n", "│"),
+        ("```\ncode\n```\n", " "),
+    ],
+)
+def test_other_text_blocks_also_type_by_default(source, first):
+    output, clock, _ = render(source, instant=False)
+
+    assert output.frames
+    assert output.frames[0] == first
+    assert clock.sleeps
+    assert any(line.strip() for line in output.lines)
+
+
+def test_unknown_directive_falls_back_to_typewriter():
+    output, clock, document = render(
+        "::: sparkle\nhello\n:::", instant=False
+    )
+
+    assert any("sparkle" in warning for warning in document.warnings)
+    assert output.frames[0] == ":"
+    assert "hello" in output.frames[-1]
+    assert clock.sleeps
+
+
 def test_typewriter_reveals_one_character_per_frame():
     output, clock, _ = render("::: type cps=100\nab\n:::", instant=False)
 

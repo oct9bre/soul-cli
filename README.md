@@ -21,8 +21,14 @@ From a checkout:
 pip install .
 ```
 
+Or from the repository:
+
+```bash
+pip install "soul-cli @ git+https://github.com/oct9bre/soul-cli.git"
+```
+
 The distribution is named `soul-cli`, so `pip install soul-cli` will work once
-0.1.0 is published to PyPI. Requires Python 3.10+.
+0.3.0 is published to PyPI. Requires Python 3.10+.
 
 ## Quick start
 
@@ -51,19 +57,38 @@ Read it:
 soul letter.md
 ```
 
-Press `Ctrl-C` to stop at any time. Your terminal is left clean.
+Press `Ctrl-C` to stop at any time. Your terminal is left clean. Every text block
+without a directive types itself in character by character; nothing pops into
+place.
 
 ## Examples
 
 - `examples/letter.md` — the short demo above.
-- `examples/showcase/` — eight pieces that exercise every directive and option:
+- `examples/story.md` — a story using the narrative grammar: title card, chapter
+  and scene cards, a scene break, and a spoken line.
+- `examples/service-log-lift-4.md` — a lift engineer's maintenance log for a
+  floor that is not on the panel.
+- `examples/balcony-minutes.md` — the plants on a balcony hold an emergency
+  meeting about being moved.
+- `examples/signal-timing.md` — a pedestrian signal narrates an orange, a
+  toolbox, and four days of nerve.
+- `examples/she-called-on-tuesday.md` — a story with a title card, colour
+  effects, and a quiet kitchen.
+- `examples/showcase/` — nine pieces that exercise every directive and option:
   a named-colour spectrum, a slow transmission, a Markdown stress test, a
-  deliberately slow lullaby, a light-terminal piece, the edge cases, and the new
-  colour effects. Start with [examples/showcase/README.md](examples/showcase/README.md).
+  deliberately slow lullaby, a light-terminal piece, the edge cases, the colour
+  effects, and the departure and gesture effects. Start with
+  [examples/showcase/README.md](examples/showcase/README.md).
 
 ## Directives
 
-Soul adds six directives, written as Pandoc-style fenced divs:
+Soul adds fifteen directives, written as Pandoc-style fenced divs. A line-level
+inline tag (`[fade:duration=1.2]...[/fade]`) expands to the same block; see
+[docs/directives.md](docs/directives.md) for both syntaxes. When Soul is
+animating, ordinary text blocks (paragraphs, headings, lists, quotes, and code)
+type themselves in with the default `type` effect (`cps=28`, `linger=3`) — a
+block only pops into place in static mode. A directive is the override layer:
+wrap a block to choose another arrival or to change the typing rate.
 
 | Directive | Effect | Options |
 | --- | --- | --- |
@@ -72,6 +97,15 @@ Soul adds six directives, written as Pandoc-style fenced divs:
 | `::: pulse` | The line breathes toward a highlight colour and settles | `duration` (default `1.2`), `beats` (whole number, default `1`), `colour` (peak colour) |
 | `::: reveal` | A mask resolves into the real words, left to right | `duration` (default `0.9`), `mask` (placeholder characters, default `░`) |
 | `::: sweep` | One soft band of light crosses an already visible line | `duration` (default `0.9`), `colour` (highlight colour) |
+| `::: glitch` | Characters scramble and flicker before snapping into focus | `duration` (default `0.8`), `intensity` (0.01–1.0, default `0.3`), `chars` (noise characters) |
+| `::: erode` | A line holds, then dissolves into dust | `duration` (default `1.2`), `hold` (default `0.5`), `grain` (default `·`) |
+| `::: echo` | The line returns as fainter copies | `times` (1–12, default `2`), `gap` (default `0.25`), `decay` (0–1, default `0.5`) |
+| `::: blink` | A cursor mark waits in the silence, then clears | `duration` (default `1.0`), `interval` (default `0.4`), `mark` (default `▌`) |
+| `::: untype` | A typed line is retracted from the end, leaving a mark | `hold` (default `0.8`), `cps` (default `28`), `leave` (default `…`) |
+| `::: strike` | A line is drawn through from left to right | `hold` (default `0.6`), `duration` (default `0.8`) |
+| `::: assemble` | Characters gather into place in scattered order | `duration` (default `1.0`), `seed` (default `0`), `grain` (default `·`) |
+| `::: flash` | One or more hard reverse-video flashes, then settle | `times` (1–12, default `1`), `interval` (default `0.16`) |
+| `::: falter` | A nervous typewriter that hesitates and hangs | `cps` (default `14`), `hesitation` (default `3.0`), `seed` (default `0`) |
 | `::: pause` | Silence; no content | `duration` (seconds, default `0.8`) |
 
 ```markdown
@@ -85,6 +119,35 @@ Some things take longer to surface.
 
 Unknown directives are reported on stderr and rendered as ordinary text. Soul never
 drops your words because it did not understand one line.
+
+## Story mode
+
+For narrative, Soul has a small narrative grammar on top of ordinary Markdown.
+Declare a story in front matter:
+
+```markdown
+---
+story: true
+title: The Room That Keeps Its Shape
+author: Omar
+theme: dark
+tempo: 0.9
+---
+
+# The Lamp
+
+**Mara:** You left the light on again.
+
+---
+
+## After Midnight
+```
+
+With `story: true`, `#` becomes a chapter card, `##` a scene card, `---` a scene
+break held in silence, and `**Name:** ...` a spoken line with its own voice
+style. The title and author become a title card. Directives still work and still
+win on the block that carries them. See [docs/story.md](docs/story.md) for the
+full reference and timings.
 
 ## Options
 
@@ -126,7 +189,7 @@ soul letter.md --theme light     # light terminal background
 
 ## Status
 
-Soul is at **0.2.0**: a reading renderer, not a general animation SDK. The effect
+Soul is at **0.3.0**: a reading renderer, not a general animation SDK. The effect
 layer is deliberately small so it can be extracted into a public API later, once
 real documents have shown what it needs.
 
@@ -135,10 +198,15 @@ Known limitations:
 - The colour effects look best on a truecolor terminal whose background matches the
   selected theme (`dark` by default). Without truecolor they fall back to coarse
   steps.
-- `--theme mono` renders `fade`, `pulse`, `reveal`, and `sweep` as ordinary text:
-  with no colour there is no gradient, and a two-frame `dim` swap reads as a blink.
+- `--theme mono` renders colour effects (`fade`, `pulse`, `reveal`, `sweep`,
+  `glitch`, `flash`) as ordinary text: with no colour there is no gradient or
+  flash. Structural effects (`type`, `erode`, `echo`, `blink`, `untype`,
+  `strike`, `assemble`, `falter`) still animate because they do not rely on
+  colour.
 - Effects animate one visual line at a time. A very long paragraph is revealed line
-  by line rather than as one block.
+  by line rather than as one block. Plain paragraphs always type by default, so a
+  long document takes longer at the same `--speed`; use `--speed` or an explicit
+  directive when pacing matters.
 - Resizing the terminal mid-animation applies from the next block.
 - `::: fade` fences render as literal text on GitHub and other strict Markdown
   renderers. The prose remains readable; only the effect is lost.
