@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.text import Text
 
 from soul.document import Directive
@@ -20,7 +22,7 @@ def _with_leave(prefix: Text, leave: str) -> Text:
 
 
 class UntypeEffect:
-    name = "untype"
+    name: ClassVar[str] = "untype"
 
     def play(
         self,

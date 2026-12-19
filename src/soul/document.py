@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Literal
 
 from rich.text import Text
 
@@ -42,6 +42,6 @@ class Document:
     """A parsed Markdown document plus non-fatal parser warnings."""
 
     blocks: tuple[Block, ...] = ()
-    meta: dict[str, Any] = field(default_factory=dict)
+    meta: dict[str, str] = field(default_factory=dict)
     warnings: tuple[str, ...] = ()
     stage: Stage = field(default_factory=Stage)

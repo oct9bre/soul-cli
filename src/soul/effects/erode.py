@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from typing import ClassVar
 
 from rich.cells import cell_len
 from rich.style import Style
@@ -56,7 +57,7 @@ def _eroded_line(
 
 
 class ErodeEffect:
-    name = "erode"
+    name: ClassVar[str] = "erode"
 
     def play(
         self,

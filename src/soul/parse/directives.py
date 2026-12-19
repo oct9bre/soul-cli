@@ -5,11 +5,13 @@ from __future__ import annotations
 import math
 import re
 import shlex
+from collections.abc import Iterable
 
 from rich.cells import cell_len
 from rich.color import Color
 
 from soul.document import Directive
+from soul.plugins import plugin_for, plugins
 
 KNOWN_DIRECTIVES = (
     "fade",
@@ -57,7 +59,14 @@ class MarkupError(ValueError):
 
 
 def directive_names() -> tuple[str, ...]:
-    return KNOWN_DIRECTIVES
+    """All directive names Soul can parse: built-ins plus loaded plugins."""
+    external = tuple(name for name in sorted(plugins()) if name not in KNOWN_DIRECTIVES)
+    return KNOWN_DIRECTIVES + external
+
+
+def is_known_directive(name: str) -> bool:
+    key = name.lower()
+    return key in KNOWN_DIRECTIVES or plugin_for(key) is not None
 
 
 def parse_directive(name: str, info: str) -> Directive:
@@ -192,11 +201,51 @@ def colour_option(
         ) from None
 
 
+def _plugin_warnings(result: object) -> list[str]:
+    if result is None:
+        return []
+    if isinstance(result, str):
+        return [result]
+    if isinstance(result, Iterable):
+        warnings: list[str] = []
+        for item in result:
+            if not isinstance(item, str):
+                raise MarkupError("plugin validation warnings must be strings")
+            warnings.append(item)
+        return warnings
+    raise MarkupError("plugin validation must return warnings or None")
+
+
+def _validate_plugin(name: str, directive: Directive) -> list[str]:
+    plugin = plugin_for(name)
+    if plugin is None:
+        raise MarkupError(f"unknown directive '::: {name}'")
+    warnings: list[str] = []
+    if plugin.options is not None:
+        for key in directive.options:
+            if key not in plugin.options:
+                warnings.append(
+                    f"directive '::: {name}': unknown option '{key}' ignored "
+                    f"(known: {', '.join(sorted(plugin.options))})"
+                )
+    if plugin.validator is not None:
+        try:
+            result = plugin.validator(directive)
+        except MarkupError:
+            raise
+        except Exception as exc:
+            raise MarkupError(
+                f"directive '::: {name}': plugin validation failed: {exc}"
+            ) from None
+        warnings.extend(_plugin_warnings(result))
+    return warnings
+
+
 def validate_directive(directive: Directive) -> list[str]:
     """Validate a directive, returning non-fatal warnings."""
     name = directive.name
     if name not in _ALLOWED_OPTIONS:
-        raise MarkupError(f"unknown directive '::: {name}'")
+        return _validate_plugin(name, directive)
 
     warnings: list[str] = []
     allowed = _ALLOWED_OPTIONS[name]
@@ -309,6 +358,6 @@ def _validate_grain(directive: Directive, key: str) -> None:
 def unknown_directive(text: str) -> str | None:
     """Return an unknown directive name if this paragraph is one."""
     match = _UNKNOWN_INLINE.match(text)
-    if match and match.group(1).lower() not in KNOWN_DIRECTIVES:
+    if match and not is_known_directive(match.group(1)):
         return match.group(1)
     return None

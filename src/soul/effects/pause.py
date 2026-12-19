@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.text import Text
 
 from soul.document import Directive
@@ -10,7 +12,7 @@ from soul.parse.directives import number_option
 
 
 class PauseEffect:
-    name = "pause"
+    name: ClassVar[str] = "pause"
 
     def play(
         self,

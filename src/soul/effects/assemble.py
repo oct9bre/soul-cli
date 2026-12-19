@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from typing import ClassVar
 
 from rich.cells import cell_len
 from rich.style import Style
@@ -17,7 +18,7 @@ DEFAULT_GRAIN = "·"
 
 
 class AssembleEffect:
-    name = "assemble"
+    name: ClassVar[str] = "assemble"
 
     def play(
         self,

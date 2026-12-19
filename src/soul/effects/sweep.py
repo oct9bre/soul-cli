@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.text import Text
 
 from soul.document import Directive
@@ -11,7 +13,7 @@ from soul.parse.directives import colour_option, number_option
 
 
 class SweepEffect:
-    name = "sweep"
+    name: ClassVar[str] = "sweep"
 
     def play(
         self,

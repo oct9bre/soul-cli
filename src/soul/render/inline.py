@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
+from markdown_it.token import Token
 from rich.text import Text
 
 from soul.parse.directives import INLINE_TAG_RE as _INLINE_TAG_RE
 from soul.parse.directives import (
-    KNOWN_DIRECTIVES,
+    is_known_directive,
     parse_inline_tag,
     validate_directive,
 )
@@ -52,7 +53,7 @@ def _append_parsed_text(target_text: Text, content: str, styles: Sequence[str]) 
 
         # If it's a known directive, validate its options. The text is still
         # rendered here; block-level tags were expanded before parsing.
-        if tag_name in KNOWN_DIRECTIVES:
+        if is_known_directive(tag_name):
             try:
                 directive = parse_inline_tag(tag_name, params)
                 validate_directive(directive)
@@ -67,7 +68,7 @@ def _append_parsed_text(target_text: Text, content: str, styles: Sequence[str]) 
         _append(target_text, content[pos:], styles)
 
 
-def inline_to_text(children: Iterable[object] | None) -> Text:
+def inline_to_text(children: Iterable[Token] | None) -> Text:
     """Flatten Markdown inline tokens into styled text.
 
     Only CommonMark inline constructs are handled. Anything unexpected becomes
@@ -77,8 +78,8 @@ def inline_to_text(children: Iterable[object] | None) -> Text:
     styles: list[str] = []
 
     for token in children or ():
-        kind = getattr(token, "type", "")
-        content = getattr(token, "content", "")
+        kind = token.type
+        content = token.content
 
         if kind == "text":
             _append_parsed_text(text, content, styles)

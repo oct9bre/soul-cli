@@ -1,0 +1,4 @@
+# serializer version: 1
+# name: test_instant_fade_ansi_output
+  '\\x1b[38;2;171;205;239mHello \\x1b[0m\\x1b[1;38;2;171;205;239mworld\\x1b[0m\\x1b[38;2;171;205;239m.\\x1b[0m\\n'
+# ---

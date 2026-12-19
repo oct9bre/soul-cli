@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.color import Color
 from rich.style import Style
 from rich.text import Text
@@ -31,7 +33,7 @@ def _decayed_line(line: Text, ctx: RenderContext, strength: float) -> Text:
 
 
 class EchoEffect:
-    name = "echo"
+    name: ClassVar[str] = "echo"
 
     def play(
         self,

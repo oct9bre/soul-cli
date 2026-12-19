@@ -120,6 +120,13 @@ Some things take longer to surface.
 Unknown directives are reported on stderr and rendered as ordinary text. Soul never
 drops your words because it did not understand one line.
 
+### Plugin directives
+
+Installed packages can add their own directives through the `soul.directives`
+entry point group, without forking Soul. A plugin supplies a directive name and
+an effect class; Soul parses, validates, and plays it alongside the built-ins.
+See [docs/plugins.md](docs/plugins.md) for the contract and an example.
+
 ## Story mode
 
 For narrative, Soul has a small narrative grammar on top of ordinary Markdown.
@@ -185,6 +192,7 @@ soul letter.md --theme light     # light terminal background
 
 - [Commands and exit codes](docs/commands.md)
 - [Directive reference](docs/directives.md)
+- [Directive plugins](docs/plugins.md)
 - [Privacy and safety](docs/privacy.md)
 
 ## Status

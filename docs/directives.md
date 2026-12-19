@@ -312,6 +312,15 @@ Adds silence. It takes no content in container blocks.
 
 ---
 
+## Plugin Directives
+
+Packages can add external directives in the `soul.directives` entry point group.
+They use the same container and inline-tag syntax as the built-ins, participate
+in option validation, and resolve through the same runtime registry. See
+[plugins.md](plugins.md) for the full contract, failure handling, and an example.
+
+---
+
 ## Rules and Limits
 
 - Nesting directives is not supported; Soul reports an error instead of guessing.
@@ -319,5 +328,5 @@ Adds silence. It takes no content in container blocks.
 - A block may use one content directive (`fade`, `type`, `pulse`, `reveal`, `sweep`, `glitch`, `erode`, `echo`, `untype`, `strike`, `assemble`, `flash`, or `falter`). If several are given, the last one wins and a warning is printed. `pause` and `blink` precede any content on the block.
 - Colour effects (`fade`, `pulse`, `reveal`, `sweep`, `glitch`, `flash`) render as ordinary static text under `--theme mono`, `NO_COLOR`, a non-terminal stdout, or `--instant`. Structural effects (`type`, `erode`, `echo`, `blink`, `untype`, `strike`, `assemble`, `falter`) still animate in `mono` because they do not depend on colour; all except `blink` print their original text unchanged under `--instant`.
 - Inline Markdown (`**bold**`, `*italic*`, `` `code` ``, links) is preserved inside directives.
-- Unknown directives produce a warning on stderr and render as ordinary text.
+- Unknown directives produce a warning on stderr and render as ordinary text. Built-in directive names take precedence over external plugins.
 - Directive arguments may be written as `name=value` or as a single positional value (for example `::: pause 2` or `[type:120]`).

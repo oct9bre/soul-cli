@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.style import Style
 from rich.text import Text
 
@@ -24,7 +26,7 @@ def _struck_line(plain: str, styles: list[Style], struck: int) -> Text:
 
 
 class StrikeEffect:
-    name = "strike"
+    name: ClassVar[str] = "strike"
 
     def play(
         self,

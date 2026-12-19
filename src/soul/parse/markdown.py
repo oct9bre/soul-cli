@@ -10,28 +10,28 @@ import re
 from dataclasses import dataclass, field
 
 from markdown_it import MarkdownIt
+from markdown_it.token import Token
 from mdit_py_plugins.container import container_plugin
 from mdit_py_plugins.front_matter import front_matter_plugin
 from rich.text import Text
 
-from soul.document import Block, Directive, Document
+from soul.document import Block, BlockKind, Directive, Document
 from soul.parse.directives import INLINE_TAG_RE as _INLINE_TAG_RE
 from soul.parse.directives import (
-    KNOWN_DIRECTIVES,
     MarkupError,
+    directive_names,
+    is_known_directive,
     parse_directive,
     parse_inline_tag,
     unknown_directive,
     validate_directive,
 )
-from soul.render.inline import inline_to_text
 from soul.sanitize import clean_source
 from soul.story import Stage, parse_stage
 
 # A spoken line: a paragraph opening with `**Name:** text`.
 _SPEAKER_RE = re.compile(r"^\*\*([^*\n]{1,48}?):\*\*\s+\S")
 _INLINE_OPEN_RE = re.compile(r"^ {0,3}\[([A-Za-z][\w-]*)(?::([^\]]*))?\](.*)$")
-_INLINE_NAMES = frozenset(KNOWN_DIRECTIVES)
 
 
 def _is_fence(line: str) -> bool:
@@ -97,7 +97,7 @@ def expand_inline_tags(source: str) -> str:
             continue
 
         match = _INLINE_OPEN_RE.match(line)
-        if match and match.group(1).lower() in _INLINE_NAMES:
+        if match and is_known_directive(match.group(1)):
             name = match.group(1).lower()
             options = _inline_options(match.group(2) or "")
             output.append(f"::: {name}" + (f" {options}" if options else ""))
@@ -130,7 +130,7 @@ def expand_inline_tags(source: str) -> str:
 def _build_parser() -> MarkdownIt:
     md = MarkdownIt("commonmark", {"html": False})
     md.use(front_matter_plugin)
-    for name in KNOWN_DIRECTIVES:
+    for name in directive_names():
         md.use(container_plugin, name=name)
     return md
 
@@ -162,26 +162,44 @@ class _ListBuilder:
 
 
 def _block(
-    kind: str,
+    kind: BlockKind,
     text: Text,
     directives: list[Directive],
-    **kwargs: object,
+    *,
+    level: int = 0,
+    ordered: bool = False,
+    items: tuple[Block, ...] = (),
+    lang: str = "",
+    speaker: str = "",
 ) -> Block:
-    return Block(kind=kind, text=text, directives=tuple(directives), **kwargs)  # type: ignore[arg-type]
+    return Block(
+        kind=kind,
+        text=text,
+        directives=tuple(directives),
+        level=level,
+        ordered=ordered,
+        items=items,
+        lang=lang,
+        speaker=speaker,
+    )
 
 
 def _container_name(token_type: str, suffix: str) -> str:
     return token_type[len("container_") : -len(suffix)]
 
 
-def _line_of(token: object) -> int | None:
-    token_map = getattr(token, "map", None)
+def _line_of(token: Token) -> int | None:
+    token_map = token.map
     if token_map:
         return token_map[0] + 1
     return None
 
 
 def parse_markdown(source: str) -> Document:
+    # Imported lazily: render.inline imports directive helpers from this package,
+    # so a module-level import here would close the package import cycle.
+    from soul.render.inline import inline_to_text
+
     tokens = _build_parser().parse(expand_inline_tags(clean_source(source)))
     blocks: list[Block] = []
     warnings: list[str] = []
@@ -189,7 +207,7 @@ def parse_markdown(source: str) -> Document:
     container_marks: list[int] = []
     quote_depth = 0
     list_stack: list[_ListBuilder] = []
-    meta: dict[str, object] = {}
+    meta: dict[str, str] = {}
     stage = Stage()
 
     index = 0
@@ -283,7 +301,7 @@ def parse_markdown(source: str) -> Document:
 
         if kind == "heading_open":
             inline = tokens[index + 1] if index + 1 < len(tokens) else None
-            text = inline_to_text(getattr(inline, "children", None))
+            text = inline_to_text(inline.children if inline is not None else None)
             if list_stack:
                 list_stack[-1].add_inline(text)
             else:
@@ -297,13 +315,13 @@ def parse_markdown(source: str) -> Document:
                 index += 1
                 continue
             inline = tokens[index + 1] if index + 1 < len(tokens) else None
-            
+
             # Check for inline tag wrapping the paragraph
             paragraph_directives = list(active)
-            raw_content = getattr(inline, "content", "") if inline else ""
+            raw_content = inline.content if inline is not None else ""
             stripped_content = raw_content.strip()
             match = _INLINE_TAG_RE.match(stripped_content)
-            if match and match.group(1).lower() in KNOWN_DIRECTIVES:
+            if match and is_known_directive(match.group(1)):
                 tag_name = match.group(1).lower()
                 params = match.group(2) or ""
                 try:
@@ -319,13 +337,13 @@ def parse_markdown(source: str) -> Document:
                 if speaker_match:
                     speaker = speaker_match.group(1).strip()
 
-            text = inline_to_text(getattr(inline, "children", None))
+            text = inline_to_text(inline.children if inline is not None else None)
             plain = text.plain.strip()
             if plain:
-                name = unknown_directive(plain)
-                if name is not None:
+                unknown_name = unknown_directive(plain)
+                if unknown_name is not None:
                     warnings.append(
-                        f"unknown directive '::: {name}'; rendering it as text"
+                        f"unknown directive '::: {unknown_name}'; rendering it as text"
                     )
                 blocks.append(
                     _block(

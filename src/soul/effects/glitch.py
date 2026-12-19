@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from typing import ClassVar
 
 from rich.cells import cell_len
 from rich.style import Style
@@ -47,7 +48,7 @@ def _glitched_line(
 
 
 class GlitchEffect:
-    name = "glitch"
+    name: ClassVar[str] = "glitch"
 
     def play(
         self,

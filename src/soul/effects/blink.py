@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.text import Text
 
 from soul.document import Directive
@@ -12,7 +14,7 @@ DEFAULT_MARK = "▌"
 
 
 class BlinkEffect:
-    name = "blink"
+    name: ClassVar[str] = "blink"
 
     def play(
         self,

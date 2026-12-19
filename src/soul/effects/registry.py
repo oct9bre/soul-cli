@@ -18,6 +18,7 @@ from soul.effects.strike import StrikeEffect
 from soul.effects.sweep import SweepEffect
 from soul.effects.typewriter import TypeWriterEffect
 from soul.effects.untype import UntypeEffect
+from soul.plugins import plugin_for
 
 _EFFECTS: dict[str, type[Effect]] = {
     FadeEffect.name: FadeEffect,
@@ -39,4 +40,9 @@ _EFFECTS: dict[str, type[Effect]] = {
 
 
 def resolve(name: str) -> type[Effect] | None:
-    return _EFFECTS.get(name.lower())
+    key = name.lower()
+    builtin = _EFFECTS.get(key)
+    if builtin is not None:
+        return builtin
+    plugin = plugin_for(key)
+    return plugin.effect if plugin is not None else None

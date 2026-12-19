@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from typing import ClassVar
 
 from rich.text import Text
 
@@ -13,7 +14,7 @@ from soul.parse.directives import colour_option, integer_option, number_option
 
 
 class PulseEffect:
-    name = "pulse"
+    name: ClassVar[str] = "pulse"
 
     def play(
         self,

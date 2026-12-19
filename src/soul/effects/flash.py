@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.style import Style
 from rich.text import Text
 
@@ -19,7 +21,7 @@ def _reversed_line(line: Text, ctx: RenderContext) -> Text:
 
 
 class FlashEffect:
-    name = "flash"
+    name: ClassVar[str] = "flash"
 
     def play(
         self,

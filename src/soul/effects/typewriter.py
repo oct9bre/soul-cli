@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.text import Text
 
 from soul.document import Directive
@@ -13,7 +15,7 @@ _SOFT_PAUSE = ",;:"
 
 
 class TypeWriterEffect:
-    name = "type"
+    name: ClassVar[str] = "type"
 
     def play(
         self,

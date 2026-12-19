@@ -171,6 +171,50 @@ def test_typewriter_lingers_on_sentence_endings():
     assert clock.sleeps == pytest.approx([0.01, 0.01, 0.03])
 
 
+def test_pacing_compensates_for_drawing_time_without_drift():
+    from tests.support import FakeClock, RecordingOutput, make_context
+
+    clock = FakeClock()
+    context = make_context(RecordingOutput(instant=False), clock, instant=False)
+
+    context.pause(1 / 30)
+    clock.value += 0.010  # time spent drawing the next frame
+    context.pause(1 / 30)
+    clock.value += 0.010
+    context.pause(1 / 30)
+
+    assert clock.sleeps == pytest.approx([1 / 30, 1 / 30 - 0.010, 1 / 30 - 0.010])
+    assert clock.value == pytest.approx(3 / 30)
+
+
+def test_pacing_reanchors_after_a_long_gap():
+    from tests.support import FakeClock, RecordingOutput, make_context
+
+    clock = FakeClock()
+    context = make_context(RecordingOutput(instant=False), clock, instant=False)
+
+    context.pause(0.1)
+    clock.value += 0.5  # unrelated static work between two pauses
+    context.pause(0.1)
+
+    assert clock.sleeps == pytest.approx([0.1, 0.1])
+
+
+def test_pacing_skips_a_sleep_when_a_frame_overruns():
+    from tests.support import FakeClock, RecordingOutput, make_context
+
+    clock = FakeClock()
+    context = make_context(RecordingOutput(instant=False), clock, instant=False)
+
+    context.pause(0.03)
+    clock.value += 0.05
+    context.pause(0.03)  # already past the next deadline
+    context.pause(0.03)  # fresh gap after re-anchoring
+
+    assert clock.sleeps == pytest.approx([0.03, 0.03])
+    assert clock.value == pytest.approx(0.11)
+
+
 def test_pause_directive_waits():
     _, clock, _ = render("::: pause 1.5\n:::", instant=False)
     assert clock.sleeps == [1.5]

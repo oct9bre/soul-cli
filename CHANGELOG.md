@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- External directive plugins: installed packages can register effects in the
+  `soul.directives` entry point group. Plugins participate in parsing,
+  validation (optional allowed options and a validation hook), and runtime
+  resolution; broken or ambiguous plugins are ignored with diagnostics. See
+  `docs/plugins.md`.
+- Playback pacing now uses an absolute frame deadline instead of accumulated
+  relative sleeps, compensating for rendering time and timer overshoot so long
+  `type` and `fade` runs stay on schedule without busy-waiting. `fade` resolves
+  line and span styles once per line rather than once per frame.
+- Strict mypy typing across the package (`py.typed` marker), with no `Any`
+  annotations in `src/`.
+
 ## 0.3.0
 
 - Story grammar: front matter with `story: true` turns on a narrative layer over

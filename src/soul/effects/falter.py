@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from typing import ClassVar
 
 from rich.text import Text
 
@@ -15,7 +16,7 @@ _SOFT_PAUSE = ",;:"
 
 
 class FalterEffect:
-    name = "falter"
+    name: ClassVar[str] = "falter"
 
     def play(
         self,

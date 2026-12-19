@@ -183,7 +183,7 @@ def test_spoken_line_takes_a_breath_only_in_a_story():
     _, plain_clock, _ = render("**Mara:** hi\n", instant=False)
 
     assert story_clock.sleeps[0] == pytest.approx(0.15)
-    assert story_clock.sleeps[1:] == plain_clock.sleeps
+    assert story_clock.sleeps[1:] == pytest.approx(plain_clock.sleeps)
     assert len(plain_clock.sleeps) > 0
 
 

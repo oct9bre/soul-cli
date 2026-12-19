@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.cells import cell_len
 from rich.style import Style
 from rich.text import Text
@@ -34,7 +36,7 @@ def _masked_line(
 
 
 class RevealEffect:
-    name = "reveal"
+    name: ClassVar[str] = "reveal"
 
     def play(
         self,

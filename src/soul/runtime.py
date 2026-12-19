@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from rich.text import Text
+
 from soul.document import Block, Directive, Document
 from soul.effects.base import RenderContext
 from soul.effects.blink import BlinkEffect
@@ -9,11 +11,13 @@ from soul.effects.fade import FadeEffect
 from soul.effects.pause import PauseEffect
 from soul.effects.registry import resolve
 from soul.effects.typewriter import TypeWriterEffect
+from soul.parse.directives import KNOWN_DIRECTIVES
+from soul.plugins import plugin_for
 from soul.render.blocks import layout
 
 # Stage grammar: a story's title fades in and holds the room; chapter and scene
 # cards arrive more briefly; a scene break is mostly the silence around it.
-_STAGE_FADES = {
+_STAGE_FADES: dict[str | int, tuple[str, str]] = {
     "title": ("1.4", "1.0"),
     1: ("1.0", "0.6"),
     2: ("0.6", "0.3"),
@@ -26,9 +30,9 @@ _TYPEWRITER_KINDS = frozenset({"heading", "paragraph", "list", "quote", "code"})
 _DEFAULT_TYPE = Directive("type")
 
 
-def _stage_card(block: Block, lines: list, ctx: RenderContext) -> bool:
+def _stage_card(block: Block, lines: list[Text], ctx: RenderContext) -> bool:
     """Play a story's automatic stage card. Returns True when it handled it."""
-    key: object
+    key: str | int
     if block.kind == "title":
         key = "title"
     elif block.kind == "heading" and block.level in (1, 2):
@@ -100,7 +104,7 @@ def _play_block(
     _typewrite(block, lines, ctx)
 
 
-def _typewrite(block: Block, lines: list, ctx: RenderContext) -> None:
+def _typewrite(block: Block, lines: list[Text], ctx: RenderContext) -> None:
     """Write a block with the default typewriter, or print it if it has no text."""
     if block.kind in _TYPEWRITER_KINDS:
         TypeWriterEffect().play(lines, ctx, _DEFAULT_TYPE)
@@ -135,6 +139,10 @@ def _will_animate(document: Document, ctx: RenderContext) -> bool:
         if any(
             directive.name in _ALWAYS_ANIMATING
             or (colour and directive.name in _COLOUR_ANIMATING)
+            or (
+                directive.name not in KNOWN_DIRECTIVES
+                and plugin_for(directive.name) is not None
+            )
             for directive in block.directives
         ):
             return True

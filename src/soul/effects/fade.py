@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 from rich.color import Color
+from rich.color_triplet import ColorTriplet
 from rich.style import Style
 from rich.text import Span, Text
 
@@ -13,9 +16,53 @@ from soul.effects.paint import (
     ease_out_cubic,
     fallback_color,
     frame_plan,
+    mix_triplets,
     resolve_style,
 )
 from soul.parse.directives import colour_option, number_option
+
+
+class _FadeLine:
+    """A line with its styles resolved once, ready to repaint at any progress."""
+
+    def __init__(
+        self,
+        line: Text,
+        ctx: RenderContext,
+        start: Color,
+        end: Color | None,
+    ) -> None:
+        console = ctx.output.console
+        fallback = fallback_color(console, ctx)
+        base_style = resolve_style(console, line.style or "soul.body") or Style()
+        base_target = end or base_style.color or fallback
+        self.plain = line.plain
+        self.base_style = base_style
+        self.start = start.get_truecolor()
+        self.base_target = base_target.get_truecolor()
+        self.spans: list[tuple[int, int, Style, ColorTriplet]] = []
+        for span in line.spans:
+            style = resolve_style(console, span.style) or Style()
+            target = end or style.color or fallback
+            self.spans.append(
+                (span.start, span.end, style, target.get_truecolor())
+            )
+
+    def frame(self, progress: float) -> Text:
+        frame = Text(
+            self.plain,
+            style=self.base_style
+            + Style(color=mix_triplets(self.start, self.base_target, progress)),
+        )
+        for span_start, span_end, style, target in self.spans:
+            frame.spans.append(
+                Span(
+                    span_start,
+                    span_end,
+                    style + Style(color=mix_triplets(self.start, target, progress)),
+                )
+            )
+        return frame
 
 
 def _blend_line(
@@ -49,7 +96,7 @@ def _blend_line(
 
 
 class FadeEffect:
-    name = "fade"
+    name: ClassVar[str] = "fade"
 
     def play(
         self,
@@ -101,13 +148,11 @@ class FadeEffect:
             if not line.plain:
                 ctx.output.write_line(line)
                 continue
+            prepared = _FadeLine(line, ctx, start, to)
             for step in range(frames):
                 progress = ease_out_cubic(step / frames)
-                ctx.output.rewrite_line(
-                    _blend_line(line, ctx, start, progress, end=to),
-                    erase=False,
-                )
+                ctx.output.rewrite_line(prepared.frame(progress), erase=False)
                 ctx.pause(step_delay)
-            final = line if to is None else _blend_line(line, ctx, start, 1.0, end=to)
+            final = line if to is None else prepared.frame(1.0)
             ctx.output.rewrite_line(final, erase=False)
             ctx.output.newline()

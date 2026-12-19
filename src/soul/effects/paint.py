@@ -10,7 +10,8 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
-from rich.color import Color, ColorTriplet
+from rich.color import Color
+from rich.color_triplet import ColorTriplet
 from rich.console import Console
 from rich.style import Style
 from rich.text import Span, Text
@@ -39,10 +40,13 @@ def frame_plan(duration: float, speed: float, fps: int) -> tuple[int, float]:
     return frames, duration / frames
 
 
-def blend(start: Color, end: Color, progress: float) -> Color:
+def mix_triplets(
+    first: ColorTriplet,
+    second: ColorTriplet,
+    progress: float,
+) -> Color:
+    """Blend two truecolour triplets into a Rich `Color`."""
     progress = min(1.0, max(0.0, progress))
-    first = start.get_truecolor()
-    second = end.get_truecolor()
     return Color.from_triplet(
         ColorTriplet(
             round(first.red + (second.red - first.red) * progress),
@@ -52,7 +56,11 @@ def blend(start: Color, end: Color, progress: float) -> Color:
     )
 
 
-def resolve_style(console: Console, name: object) -> Style | None:
+def blend(start: Color, end: Color, progress: float) -> Color:
+    return mix_triplets(start.get_truecolor(), end.get_truecolor(), progress)
+
+
+def resolve_style(console: Console, name: str | Style | None) -> Style | None:
     if name is None:
         return Style()
     if isinstance(name, Style):
