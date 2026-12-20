@@ -20,13 +20,19 @@ Requires Python 3.10+.
 With [pipx](https://pipx.pypa.io/) (recommended for a CLI):
 
 ```bash
-pipx install "soul-cli @ git+https://github.com/oct9bre/soul-cli.git"
+pipx install git+https://github.com/oct9bre/soul-cli.git
 ```
 
 Or with pip:
 
 ```bash
-pip install "soul-cli @ git+https://github.com/oct9bre/soul-cli.git"
+pip install git+https://github.com/oct9bre/soul-cli.git
+```
+
+Try it without installing, using [uv](https://docs.astral.sh/uv/):
+
+```bash
+uvx --from git+https://github.com/oct9bre/soul-cli.git soul --help
 ```
 
 From a checkout for development:
