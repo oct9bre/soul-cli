@@ -15,20 +15,38 @@ as much as the words.
 
 ## Install
 
-From a checkout:
+Requires Python 3.10+.
+
+With [pipx](https://pipx.pypa.io/) (recommended for a CLI):
 
 ```bash
-pip install .
+pipx install "soul-cli @ git+https://github.com/oct9bre/soul-cli.git"
 ```
 
-Or from the repository:
+Or with pip:
 
 ```bash
 pip install "soul-cli @ git+https://github.com/oct9bre/soul-cli.git"
 ```
 
-The distribution is named `soul-cli`, so `pip install soul-cli` will work once
-0.3.0 is published to PyPI. Requires Python 3.10+.
+From a checkout for development:
+
+```bash
+git clone https://github.com/oct9bre/soul-cli.git
+cd soul-cli
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e ".[dev]"
+```
+
+Verify:
+
+```bash
+soul --help
+```
+
+The distribution is named `soul-cli`; `pip install soul-cli` will work once it
+is published to PyPI.
 
 ## Quick start
 
